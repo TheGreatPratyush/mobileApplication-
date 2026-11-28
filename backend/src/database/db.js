@@ -162,6 +162,7 @@ function initializeDatabase() {
       status TEXT NOT NULL DEFAULT 'Confirmed',
       tracking_number TEXT,
       courier TEXT DEFAULT 'India Post International Speed Post',
+      idempotency_key TEXT,
       created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
       updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
       FOREIGN KEY (user_id) REFERENCES users(id)
@@ -257,6 +258,12 @@ function initializeDatabase() {
       growth_trend TEXT NOT NULL
     );
   `);
+
+  try {
+    db.exec('ALTER TABLE orders ADD COLUMN idempotency_key TEXT');
+  } catch (e) {
+    // Column already exists
+  }
 
   seedInitialData();
 }

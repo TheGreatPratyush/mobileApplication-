@@ -23,10 +23,11 @@ function addProductReview(req, res, next) {
     const userId = req.userId || 'usr-demo-01';
     const { rating, comment, user_name } = req.body;
 
-    if (!rating || !comment || !comment.trim()) {
+    const numRating = parseInt(rating, 10);
+    if (isNaN(numRating) || numRating < 1 || numRating > 5 || !comment || !comment.trim()) {
       return res.status(400).json({
         success: false,
-        message: 'Rating and comment text are required.',
+        message: 'Rating must be an integer between 1 and 5, and comment text is required.',
       });
     }
 

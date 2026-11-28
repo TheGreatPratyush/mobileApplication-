@@ -31,6 +31,7 @@ function createOrder(req, res, next) {
       handling_fee,
       total,
       total_weight_grams = 800,
+      idempotency_key,
     } = req.body;
 
     if (!items || !items.length) {
@@ -47,6 +48,27 @@ function createOrder(req, res, next) {
       });
     }
 
+    // Check idempotency key or duplicate submission within 3 seconds
+    const key = idempotency_key || req.headers['idempotency-key'];
+    if (key) {
+      const existing = db.prepare('SELECT * FROM orders WHERE idempotency_key = ?').get(key);
+      if (existing) {
+        const existingItems = db.prepare('SELECT * FROM order_items WHERE order_id = ?').all(existing.id);
+        const existingShipment = db.prepare('SELECT * FROM shipments WHERE order_id = ?').get(existing.id);
+        const existingEvents = existingShipment ? db.prepare('SELECT * FROM shipment_events WHERE shipment_id = ? ORDER BY completed_at ASC').all(existingShipment.id) : [];
+        return res.status(200).json({
+          success: true,
+          is_duplicate: true,
+          message: 'Order already processed (idempotent submission).',
+          order: {
+            ...existing,
+            items: existingItems,
+            shipment: existingShipment ? { ...existingShipment, events: existingEvents } : null,
+          },
+        });
+      }
+    }
+
     const orderId = 'BB-ORD-' + Math.floor(10000 + Math.random() * 90000);
     const trackingNumber = 'IP' + Math.floor(100000000 + Math.random() * 900000000) + 'IN';
 
@@ -56,8 +78,8 @@ function createOrder(req, res, next) {
         INSERT INTO orders (
           id, user_id, user_name, user_email, user_phone, delivery_address, destination_country,
           payment_method, payment_status, subtotal, delivery_fee, handling_fee, total,
-          total_weight_grams, status, tracking_number, courier
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Confirmed', ?, 'India Post International Speed Post')
+          total_weight_grams, status, tracking_number, courier, idempotency_key
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Confirmed', ?, 'India Post International Speed Post', ?)
       `);
 
       insertOrder.run(
@@ -75,7 +97,8 @@ function createOrder(req, res, next) {
         parseFloat(handling_fee) || 0,
         parseFloat(total) || 0,
         parseInt(total_weight_grams, 10) || 800,
-        trackingNumber
+        trackingNumber,
+        key || null
       );
 
       const insertItem = db.prepare(`
@@ -222,6 +245,20 @@ function updateShipmentStage(req, res, next) {
       });
     }
 
+    if (order.status === 'Cancelled') {
+      return res.status(400).json({
+        success: false,
+        message: 'Cannot update shipment stage for a cancelled order.',
+      });
+    }
+
+    if (order.status === 'Delivered' && stage !== 'Delivered') {
+      return res.status(400).json({
+        success: false,
+        message: 'Cannot revert shipment stage of an already Delivered consignment.',
+      });
+    }
+
     let shipment = db.prepare('SELECT * FROM shipments WHERE order_id = ?').get(id);
     if (!shipment) {
       const shpId = 'shp-' + id;
@@ -305,7 +342,13 @@ function updateOrderStatus(req, res, next) {
       });
     }
 
-    // Disallow invalid backwards transitions like Delivered -> Processing
+    if (order.status === 'Cancelled' && status !== 'Cancelled') {
+      return res.status(400).json({
+        success: false,
+        message: 'Cannot update status of a cancelled order.',
+      });
+    }
+
     if (order.status === 'Delivered' && status !== 'Delivered') {
       return res.status(400).json({
         success: false,
