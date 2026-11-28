@@ -6,6 +6,12 @@ const authRoutes = require('./routes/authRoutes');
 const productRoutes = require('./routes/productRoutes');
 const orderRoutes = require('./routes/orderRoutes');
 const chatRoutes = require('./routes/chatRoutes');
+const regionRoutes = require('./routes/regionRoutes');
+const shippingRoutes = require('./routes/shippingRoutes');
+const preferenceRoutes = require('./routes/preferenceRoutes');
+const collectionRoutes = require('./routes/collectionRoutes');
+const sellerRoutes = require('./routes/sellerRoutes');
+const adminRoutes = require('./routes/adminRoutes');
 
 const app = express();
 
@@ -19,8 +25,9 @@ app.get('/api/health', (req, res) => {
   res.json({
     status: 'ok',
     app: 'BharatBazaar API',
-    version: '1.0.0',
-    timestamp: new Date().toISOString()
+    problem_statement: 'Department of Posts #99 - India Post Diaspora Bridge',
+    version: '2.0.0',
+    timestamp: new Date().toISOString(),
   });
 });
 
@@ -28,18 +35,23 @@ app.get('/api/health', (req, res) => {
 app.use('/api/auth', authRoutes);
 app.use('/api/products', productRoutes);
 app.use('/api/categories', (req, res, next) => {
-  // Shortcut route for GET /api/categories
   const productController = require('./controllers/productController');
   productController.getCategories(req, res, next);
 });
+app.use('/api/regions', regionRoutes);
+app.use('/api/shipping', shippingRoutes);
+app.use('/api/preferences', preferenceRoutes);
+app.use('/api/collections', collectionRoutes);
+app.use('/api/sellers', sellerRoutes);
 app.use('/api/orders', orderRoutes);
 app.use('/api/conversations', chatRoutes);
+app.use('/api/admin', adminRoutes);
 
 // 404 handler
 app.use((req, res, next) => {
   res.status(404).json({
     success: false,
-    message: `Cannot ${req.method} ${req.originalUrl}`
+    message: `Cannot ${req.method} ${req.originalUrl}`,
   });
 });
 

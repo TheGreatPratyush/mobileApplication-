@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
@@ -15,10 +15,31 @@ import CustomHeader from '../../components/CustomHeader';
 import CustomButton from '../../components/CustomButton';
 import EmptyState from '../../components/EmptyState';
 import { useCart } from '../../context/CartContext';
+import { useAuth } from '../../context/AuthContext';
+import { shippingService } from '../../services/shippingService';
 import { formatCurrency } from '../../utils/formatters';
 
 export default function CartScreen({ navigation }) {
-  const { items, updateQuantity, removeFromCart, clearCart, subtotal, deliveryFee, total, itemCount } = useCart();
+  const { user } = useAuth();
+  const { items, updateQuantity, removeFromCart, clearCart, subtotal, itemCount } = useCart();
+  const [destinationCountry, setDestinationCountry] = useState(user?.country || 'United States');
+  const [shippingEstimate, setShippingEstimate] = useState(null);
+
+  useEffect(() => {
+    async function calcShipping() {
+      if (items.length === 0) return;
+      try {
+        const totalWeight = items.reduce((acc, i) => acc + (i.weight_grams || 600) * i.quantity, 0);
+        const res = await shippingService.getEstimate(destinationCountry, totalWeight, items.length, true);
+        if (res.success) {
+          setShippingEstimate(res);
+        }
+      } catch (err) {
+        console.warn('Cart shipping calculation error:', err);
+      }
+    }
+    calcShipping();
+  }, [destinationCountry, items]);
 
   const handleClearConfirm = () => {
     Alert.alert(
@@ -31,11 +52,14 @@ export default function CartScreen({ navigation }) {
     );
   };
 
+  const deliveryFee = shippingEstimate?.total_shipping || (destinationCountry === 'India' ? 120 : 1350);
+  const totalPayable = subtotal + deliveryFee;
+
   return (
     <View style={styles.container}>
       <StatusBar barStyle="dark-content" backgroundColor={COLORS.surface} />
       <CustomHeader
-        title="Shopping Cart"
+        title="Export Shopping Cart"
         subtitle={itemCount > 0 ? `${itemCount} authentic craft items` : 'Empty'}
         rightAction={
           itemCount > 0 ? (
@@ -50,8 +74,8 @@ export default function CartScreen({ navigation }) {
         <EmptyState
           icon="cart-outline"
           title="Your Cart is Empty"
-          message="Support local artisans across India by adding handloom sarees, terracotta, or metalcrafts to your cart."
-          actionTitle="Explore Crafts"
+          message="Support local artisans across India by adding Kumartuli idols, Joynagar moa, or handloom Banarasi sarees."
+          actionTitle="Explore Regional Crafts"
           onAction={() => navigation.navigate('HomeTab')}
         />
       ) : (
@@ -59,10 +83,13 @@ export default function CartScreen({ navigation }) {
           <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
             {/* Speed Post Delivery Assurance Notice */}
             <View style={styles.deliveryAssurance}>
-              <Ionicons name="shield-checkmark" size={18} color={COLORS.forestGreen} />
-              <Text style={styles.assuranceText}>
-                Safe delivery insured by India Post Speed Post with tamper-proof packaging.
-              </Text>
+              <Ionicons name="airplane" size={18} color={COLORS.forestGreen} />
+              <View style={{ marginLeft: 8, flex: 1 }}>
+                <Text style={styles.assuranceTitle}>India Post International Speed Post (EMS)</Text>
+                <Text style={styles.assuranceText}>
+                  Doorstep postal export delivery across 219 diaspora countries with protective packaging.
+                </Text>
+              </View>
             </View>
 
             {/* List of Cart Items */}
@@ -118,7 +145,7 @@ export default function CartScreen({ navigation }) {
 
             {/* Bill Summary */}
             <View style={styles.summaryCard}>
-              <Text style={styles.summaryTitle}>Bill Breakdown</Text>
+              <Text style={styles.summaryTitle}>Export Consignment Summary</Text>
 
               <View style={styles.summaryRow}>
                 <Text style={styles.summaryLabel}>Items Subtotal</Text>
@@ -126,32 +153,37 @@ export default function CartScreen({ navigation }) {
               </View>
 
               <View style={styles.summaryRow}>
-                <Text style={styles.summaryLabel}>India Post Speed Post</Text>
-                <Text style={[styles.summaryValue, deliveryFee === 0 && styles.freeShipping]}>
-                  {deliveryFee === 0 ? 'FREE' : formatCurrency(deliveryFee)}
+                <Text style={styles.summaryLabel}>
+                  Estimated EMS Postage ({destinationCountry})
+                </Text>
+                <Text style={styles.summaryValue}>
+                  {formatCurrency(deliveryFee)}
                 </Text>
               </View>
 
-              {subtotal < 2500 ? (
-                <Text style={styles.freeNotice}>
-                  Add {formatCurrency(2500 - subtotal)} more for free nationwide delivery!
-                </Text>
-              ) : null}
+              <Text style={styles.transitText}>
+                Carrier: {shippingEstimate?.carrier || 'India Post International Speed Post'} ({shippingEstimate?.estimated_days || '6-9 business days'})
+              </Text>
 
               <View style={styles.divider} />
 
               <View style={styles.totalRow}>
                 <Text style={styles.totalLabel}>Total Payable</Text>
-                <Text style={styles.totalValue}>{formatCurrency(total)}</Text>
+                <Text style={styles.totalValue}>{formatCurrency(totalPayable)}</Text>
               </View>
+
+              <Text style={styles.disclaimerText}>
+                {shippingEstimate?.disclaimer ||
+                  'Indicative demonstration estimate — actual international postage charges, customs duties, and delivery times depend on postal rules and destination.'}
+              </Text>
             </View>
           </ScrollView>
 
           {/* Sticky Checkout Button */}
           <View style={styles.footer}>
             <View style={styles.footerPriceCol}>
-              <Text style={styles.footerTotalLabel}>Total Amount</Text>
-              <Text style={styles.footerTotalPrice}>{formatCurrency(total)}</Text>
+              <Text style={styles.footerTotalLabel}>Total Estimate</Text>
+              <Text style={styles.footerTotalPrice}>{formatCurrency(totalPayable)}</Text>
             </View>
 
             <CustomButton
@@ -180,16 +212,19 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: COLORS.successSoft,
-    padding: 10,
-    borderRadius: 10,
+    padding: 12,
+    borderRadius: 12,
     marginBottom: 14,
   },
-  assuranceText: {
+  assuranceTitle: {
     fontSize: 12,
+    fontWeight: '700',
     color: COLORS.forestGreen,
-    fontWeight: '600',
-    marginLeft: 8,
-    flex: 1,
+  },
+  assuranceText: {
+    fontSize: 11,
+    color: COLORS.forestGreen,
+    marginTop: 1,
   },
   cartItemCard: {
     flexDirection: 'row',
@@ -201,8 +236,8 @@ const styles = StyleSheet.create({
     borderColor: COLORS.border,
   },
   itemImage: {
-    width: 84,
-    height: 84,
+    width: 80,
+    height: 80,
     borderRadius: 10,
     backgroundColor: COLORS.surfaceWarm,
   },
@@ -287,16 +322,12 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     color: COLORS.textPrimary,
   },
-  freeShipping: {
-    color: COLORS.forestGreen,
-    fontWeight: '700',
-  },
-  freeNotice: {
+  transitText: {
     fontSize: 11,
-    color: COLORS.warning,
+    color: COLORS.forestGreen,
+    fontWeight: '600',
     marginTop: 2,
-    marginBottom: 8,
-    fontStyle: 'italic',
+    marginBottom: 6,
   },
   divider: {
     height: 1,
@@ -317,6 +348,13 @@ const styles = StyleSheet.create({
     fontSize: 18,
     fontWeight: '800',
     color: COLORS.primary,
+  },
+  disclaimerText: {
+    fontSize: 10,
+    color: COLORS.textMuted,
+    fontStyle: 'italic',
+    lineHeight: 14,
+    marginTop: 10,
   },
   footer: {
     position: 'absolute',

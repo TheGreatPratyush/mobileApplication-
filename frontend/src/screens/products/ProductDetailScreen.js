@@ -16,11 +16,12 @@ import CustomButton from '../../components/CustomButton';
 import LoadingState from '../../components/LoadingState';
 import ErrorState from '../../components/ErrorState';
 import { productService } from '../../services/productService';
+import { shippingService } from '../../services/shippingService';
 import { chatService } from '../../services/chatService';
 import { useCart } from '../../context/CartContext';
 import { useWishlist } from '../../context/WishlistContext';
 import { saveStorageItem, STORAGE_KEYS } from '../../storage/asyncStorage';
-import { formatCurrency } from '../../utils/formatters';
+import { formatCurrency, formatDate } from '../../utils/formatters';
 
 export default function ProductDetailScreen({ route, navigation }) {
   const { productId, product: initialProduct } = route.params || {};
@@ -28,6 +29,9 @@ export default function ProductDetailScreen({ route, navigation }) {
   const { toggleWishlist, isInWishlist } = useWishlist();
 
   const [product, setProduct] = useState(initialProduct || null);
+  const [reviews, setReviews] = useState([]);
+  const [shippingEstimate, setShippingEstimate] = useState(null);
+  const [destinationCountry, setDestinationCountry] = useState('United States');
   const [loading, setLoading] = useState(!initialProduct);
   const [error, setError] = useState(null);
   const [activeImageIndex, setActiveImageIndex] = useState(0);
@@ -41,11 +45,27 @@ export default function ProductDetailScreen({ route, navigation }) {
       try {
         setLoading(true);
         setError(null);
-        const res = await productService.getProductById(idToFetch);
-        if (res.success && res.product) {
-          setProduct(res.product);
-          // Persist as last opened product in AsyncStorage
-          await saveStorageItem(STORAGE_KEYS.LAST_PRODUCT, res.product);
+        const [prodRes, revRes] = await Promise.all([
+          productService.getProductById(idToFetch),
+          productService.getProductReviews(idToFetch),
+        ]);
+
+        if (prodRes.success && prodRes.product) {
+          setProduct(prodRes.product);
+          await saveStorageItem(STORAGE_KEYS.LAST_PRODUCT, prodRes.product);
+
+          // Calculate shipping estimate
+          const shipRes = await shippingService.getEstimate(
+            destinationCountry,
+            prodRes.product.weight_grams || 600,
+            1,
+            true
+          );
+          if (shipRes.success) setShippingEstimate(shipRes);
+        }
+
+        if (revRes.success) {
+          setReviews(revRes.reviews || []);
         }
       } catch (err) {
         console.error('Product detail fetch error:', err);
@@ -56,7 +76,7 @@ export default function ProductDetailScreen({ route, navigation }) {
     }
 
     fetchDetail();
-  }, [productId, initialProduct]);
+  }, [productId, initialProduct, destinationCountry]);
 
   const handleAddToCart = () => {
     if (!product) return;
@@ -81,7 +101,7 @@ export default function ProductDetailScreen({ route, navigation }) {
     if (!product) return;
     setChatStarting(true);
     try {
-      const res = await chatService.startConversation(product.artisan_id || 'sel-01', product.id);
+      const res = await chatService.startConversation(product.artisan_id || 'sel-wb-01', product.id);
       if (res.success && res.conversation) {
         navigation.navigate('Chat', {
           conversationId: res.conversation.id,
@@ -111,7 +131,7 @@ export default function ProductDetailScreen({ route, navigation }) {
     <View style={styles.container}>
       <StatusBar barStyle="dark-content" backgroundColor={COLORS.surface} />
       <CustomHeader
-        title={product.origin ? `${product.origin} Craft` : 'Product Details'}
+        title={product.origin ? `${product.origin}` : 'Product Details'}
         onBack={() => navigation.goBack()}
         rightAction={
           <TouchableOpacity
@@ -167,7 +187,9 @@ export default function ProductDetailScreen({ route, navigation }) {
             </View>
             <View style={styles.ratingBox}>
               <Ionicons name="star" size={13} color={COLORS.gold} />
-              <Text style={styles.ratingText}>{product.rating} ({product.reviews_count} reviews)</Text>
+              <Text style={styles.ratingText}>
+                {product.rating} ({product.reviews_count || reviews.length} reviews)
+              </Text>
             </View>
           </View>
 
@@ -179,10 +201,28 @@ export default function ProductDetailScreen({ route, navigation }) {
             {product.original_price ? (
               <Text style={styles.originalPrice}>{formatCurrency(product.original_price)}</Text>
             ) : null}
-            <View style={styles.speedPostBadge}>
-              <Ionicons name="flash-outline" size={12} color={COLORS.forestGreen} />
-              <Text style={styles.speedPostText}>India Post Delivery</Text>
+            <View style={styles.weightBadge}>
+              <Ionicons name="scale-outline" size={12} color={COLORS.maroon} />
+              <Text style={styles.weightText}>{product.weight_grams || 600}g</Text>
             </View>
+          </View>
+
+          {/* International Postal Postage Estimator Box */}
+          <View style={styles.postageCard}>
+            <View style={styles.postageHeader}>
+              <Ionicons name="airplane" size={16} color={COLORS.primary} />
+              <Text style={styles.postageTitle}>India Post Export Tariff to {destinationCountry}</Text>
+            </View>
+            {shippingEstimate ? (
+              <View style={styles.postageBody}>
+                <Text style={styles.postageChargeText}>
+                  Est. EMS Postage: <Text style={{ fontWeight: '700' }}>{formatCurrency(shippingEstimate.total_shipping)}</Text>
+                </Text>
+                <Text style={styles.postageTransitText}>
+                  Transit: {shippingEstimate.estimated_days} • Customs Tariff: {product.customs_tariff_code || 'HS9703.00'}
+                </Text>
+              </View>
+            ) : null}
           </View>
 
           {/* Artisan Seller Info Box */}
@@ -191,7 +231,7 @@ export default function ProductDetailScreen({ route, navigation }) {
               <Ionicons name="ribbon-outline" size={20} color={COLORS.gold} />
               <View style={styles.sellerNameCol}>
                 <Text style={styles.sellerName}>{product.seller_name}</Text>
-                <Text style={styles.sellerCraft}>Registered GI Artisan Producer</Text>
+                <Text style={styles.sellerCraft}>Registered GI Artisan Cluster Producer</Text>
               </View>
             </View>
             <TouchableOpacity
@@ -239,6 +279,38 @@ export default function ProductDetailScreen({ route, navigation }) {
                 <Text style={styles.specVal}>{product.care_instructions}</Text>
               </View>
             ) : null}
+          </View>
+
+          {/* Customer Reviews Section */}
+          <View style={styles.reviewsSection}>
+            <View style={styles.reviewSectionHeader}>
+              <Text style={styles.sectionHeading}>Diaspora Patron Reviews</Text>
+              <Text style={styles.reviewsCountBadge}>{reviews.length} Verified</Text>
+            </View>
+
+            {reviews.length === 0 ? (
+              <Text style={styles.noReviewsText}>Be the first to review after international delivery!</Text>
+            ) : (
+              reviews.map((rev) => (
+                <View key={rev.id} style={styles.reviewItem}>
+                  <View style={styles.reviewTop}>
+                    <Text style={styles.reviewUser}>{rev.user_name}</Text>
+                    <View style={styles.reviewStars}>
+                      {[1, 2, 3, 4, 5].map((s) => (
+                        <Ionicons
+                          key={s}
+                          name={s <= rev.rating ? 'star' : 'star-outline'}
+                          size={12}
+                          color={COLORS.gold}
+                        />
+                      ))}
+                    </View>
+                  </View>
+                  <Text style={styles.reviewComment}>{rev.comment}</Text>
+                  <Text style={styles.reviewDate}>{formatDate(rev.created_at)}</Text>
+                </View>
+              ))
+            )}
           </View>
         </View>
       </ScrollView>
@@ -365,7 +437,7 @@ const styles = StyleSheet.create({
   priceRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: 16,
+    marginBottom: 14,
   },
   price: {
     fontSize: 22,
@@ -378,20 +450,50 @@ const styles = StyleSheet.create({
     textDecorationLine: 'line-through',
     marginLeft: 8,
   },
-  speedPostBadge: {
+  weightBadge: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: COLORS.successSoft,
+    backgroundColor: COLORS.surfaceWarm,
     paddingHorizontal: 8,
     paddingVertical: 4,
     borderRadius: 6,
     marginLeft: 'auto',
   },
-  speedPostText: {
+  weightText: {
     fontSize: 11,
-    color: COLORS.forestGreen,
-    fontWeight: '600',
+    color: COLORS.maroon,
+    fontWeight: '700',
     marginLeft: 4,
+  },
+  postageCard: {
+    backgroundColor: COLORS.surfaceWarm,
+    borderRadius: 12,
+    padding: 12,
+    marginBottom: 16,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+  },
+  postageHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  postageTitle: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: COLORS.primary,
+    marginLeft: 6,
+  },
+  postageBody: {
+    marginTop: 6,
+  },
+  postageChargeText: {
+    fontSize: 13,
+    color: COLORS.textPrimary,
+  },
+  postageTransitText: {
+    fontSize: 11,
+    color: COLORS.textSecondary,
+    marginTop: 2,
   },
   sellerBox: {
     backgroundColor: COLORS.surfaceWarm,
@@ -488,6 +590,58 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: COLORS.textPrimary,
   },
+  reviewsSection: {
+    marginTop: 16,
+    borderTopWidth: 1,
+    borderTopColor: COLORS.border,
+    paddingTop: 14,
+  },
+  reviewSectionHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  reviewsCountBadge: {
+    fontSize: 11,
+    color: COLORS.forestGreen,
+    fontWeight: '700',
+  },
+  noReviewsText: {
+    fontSize: 12,
+    color: COLORS.textMuted,
+    fontStyle: 'italic',
+    marginTop: 6,
+  },
+  reviewItem: {
+    backgroundColor: COLORS.surfaceWarm,
+    padding: 12,
+    borderRadius: 10,
+    marginTop: 10,
+  },
+  reviewTop: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  reviewUser: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: COLORS.textPrimary,
+  },
+  reviewStars: {
+    flexDirection: 'row',
+  },
+  reviewComment: {
+    fontSize: 12,
+    color: COLORS.textPrimary,
+    marginTop: 4,
+    lineHeight: 17,
+  },
+  reviewDate: {
+    fontSize: 10,
+    color: COLORS.textMuted,
+    marginTop: 4,
+  },
   bottomBar: {
     position: 'absolute',
     bottom: 0,
@@ -499,10 +653,6 @@ const styles = StyleSheet.create({
     paddingBottom: 24,
     borderTopWidth: 1,
     borderTopColor: COLORS.border,
-    shadowColor: COLORS.shadow,
-    shadowOffset: { width: 0, height: -4 },
-    shadowOpacity: 0.08,
-    shadowRadius: 8,
     elevation: 8,
   },
   addCartBtn: {

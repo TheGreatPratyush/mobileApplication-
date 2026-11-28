@@ -14,16 +14,24 @@ export const orderService = {
     return await apiRequest('/orders');
   },
 
-  // Get single order
+  // Get single order with shipment details
   async getOrderById(id) {
     return await apiRequest(`/orders/${id}`);
   },
 
-  // Update order status (for demonstration of lifecycle)
+  // Update order status
   async updateOrderStatus(id, status) {
     return await apiRequest(`/orders/${id}/status`, {
       method: 'PATCH',
       body: JSON.stringify({ status }),
+    });
+  },
+
+  // Advance international shipment stage (9 stages)
+  async updateShipmentStage(id, stage, location, description) {
+    return await apiRequest(`/orders/${id}/shipment/stage`, {
+      method: 'PATCH',
+      body: JSON.stringify({ stage, location, description }),
     });
   },
 };

@@ -7,5 +7,6 @@ router.post('/', authenticate, orderController.createOrder);
 router.get('/', authenticate, orderController.getOrders);
 router.get('/:id', authenticate, orderController.getOrderById);
 router.patch('/:id/status', authenticate, orderController.updateOrderStatus);
+router.patch('/:id/shipment/stage', authenticate, orderController.updateShipmentStage);
 
 module.exports = router;

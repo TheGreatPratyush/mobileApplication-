@@ -39,4 +39,17 @@ export const productService = {
       body: JSON.stringify(productData),
     });
   },
+
+  // Fetch product reviews
+  async getProductReviews(id) {
+    return await apiRequest(`/products/${id}/reviews`);
+  },
+
+  // Add product review
+  async addProductReview(id, reviewData) {
+    return await apiRequest(`/products/${id}/reviews`, {
+      method: 'POST',
+      body: JSON.stringify(reviewData),
+    });
+  },
 };

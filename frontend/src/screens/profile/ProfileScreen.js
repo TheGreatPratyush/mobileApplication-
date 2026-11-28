@@ -44,7 +44,7 @@ export default function ProfileScreen({ navigation }) {
       <StatusBar barStyle="dark-content" backgroundColor={COLORS.surface} />
       <CustomHeader
         title="Patron Profile"
-        subtitle="BharatBazaar Artisan Network"
+        subtitle="Department of Posts #99 Diaspora Network"
       />
 
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
@@ -60,8 +60,8 @@ export default function ProfileScreen({ navigation }) {
             <Text style={styles.userName}>{user ? user.name : 'Guest Patron'}</Text>
             <Text style={styles.userEmail}>{user ? user.email : 'Browsing without account'}</Text>
             <View style={styles.roleBadge}>
-              <Ionicons name="sparkles" size={12} color={COLORS.gold} />
-              <Text style={styles.roleText}>Verified Diaspora Patron</Text>
+              <Ionicons name="airplane" size={11} color={COLORS.primary} />
+              <Text style={styles.roleText}>{user?.country || 'United States'} Diaspora Patron</Text>
             </View>
           </View>
         </View>
@@ -93,9 +93,70 @@ export default function ProfileScreen({ navigation }) {
           </View>
         </View>
 
-        {/* Section 1: Artisan Selling & Uploads */}
+        {/* Section: Diaspora Preferences & Cultural Personalization */}
         <View style={styles.sectionCard}>
-          <Text style={styles.sectionTitle}>Artisan Studio & Selling</Text>
+          <Text style={styles.sectionTitle}>Diaspora & Cultural Settings</Text>
+
+          <TouchableOpacity
+            style={styles.menuRow}
+            onPress={() => navigation.navigate('BuyerPreferences')}
+          >
+            <View style={[styles.menuIconCircle, { backgroundColor: COLORS.primarySoft }]}>
+              <Ionicons name="options-outline" size={18} color={COLORS.primary} />
+            </View>
+            <View style={styles.menuTextCol}>
+              <Text style={styles.menuTitle}>Diaspora Cultural Preferences</Text>
+              <Text style={styles.menuSub}>Destination country, festival interests & cluster affinities</Text>
+            </View>
+            <Ionicons name="chevron-forward" size={18} color={COLORS.textMuted} />
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={styles.menuRow}
+            onPress={() => navigation.navigate('RegionalDiscovery')}
+          >
+            <View style={[styles.menuIconCircle, { backgroundColor: COLORS.goldSoft }]}>
+              <Ionicons name="earth-outline" size={18} color={COLORS.gold} />
+            </View>
+            <View style={styles.menuTextCol}>
+              <Text style={styles.menuTitle}>Ancestral Craft Clusters</Text>
+              <Text style={styles.menuSub}>Kumartuli, Santiniketan, Joynagar, Bishnupur, Jaipur</Text>
+            </View>
+            <Ionicons name="chevron-forward" size={18} color={COLORS.textMuted} />
+          </TouchableOpacity>
+        </View>
+
+        {/* Section: Artisan Seller Hub & Onboarding */}
+        <View style={styles.sectionCard}>
+          <Text style={styles.sectionTitle}>Artisan & MSME Seller Hub</Text>
+
+          <TouchableOpacity
+            style={styles.menuRow}
+            onPress={() => navigation.navigate('SellerOnboarding')}
+          >
+            <View style={[styles.menuIconCircle, { backgroundColor: COLORS.surfaceWarm }]}>
+              <Ionicons name="ribbon-outline" size={18} color={COLORS.maroon} />
+            </View>
+            <View style={styles.menuTextCol}>
+              <Text style={styles.menuTitle}>Artisan Onboarding & Verification</Text>
+              <Text style={styles.menuSub}>Register cooperative, MSME details & postal clearance</Text>
+            </View>
+            <Ionicons name="chevron-forward" size={18} color={COLORS.textMuted} />
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={styles.menuRow}
+            onPress={() => navigation.navigate('SellerDashboard')}
+          >
+            <View style={[styles.menuIconCircle, { backgroundColor: COLORS.successSoft }]}>
+              <Ionicons name="storefront-outline" size={18} color={COLORS.forestGreen} />
+            </View>
+            <View style={styles.menuTextCol}>
+              <Text style={styles.menuTitle}>Artisan Workshop Dashboard</Text>
+              <Text style={styles.menuSub}>Manage packing stages & postal dispatch queues</Text>
+            </View>
+            <Ionicons name="chevron-forward" size={18} color={COLORS.textMuted} />
+          </TouchableOpacity>
 
           <TouchableOpacity
             style={styles.menuRow}
@@ -105,67 +166,46 @@ export default function ProfileScreen({ navigation }) {
               <Ionicons name="camera-outline" size={18} color={COLORS.primary} />
             </View>
             <View style={styles.menuTextCol}>
-              <Text style={styles.menuTitle}>Upload Craft Product</Text>
-              <Text style={styles.menuSub}>Test ImagePicker hardware permissions & publish</Text>
+              <Text style={styles.menuTitle}>Upload Craft Product (ImagePicker)</Text>
+              <Text style={styles.menuSub}>Test hardware photo picker & publish masterpiece</Text>
             </View>
             <Ionicons name="chevron-forward" size={18} color={COLORS.textMuted} />
           </TouchableOpacity>
+        </View>
+
+        {/* Section: Academic Evaluator / Admin Console */}
+        <View style={styles.sectionCard}>
+          <Text style={styles.sectionTitle}>Department of Posts Console (Evaluation)</Text>
 
           <TouchableOpacity
             style={styles.menuRow}
-            onPress={() => navigation.navigate('Chat', { conversationId: 'cnv-01' })}
+            onPress={() => navigation.navigate('AdminDashboard')}
           >
             <View style={[styles.menuIconCircle, { backgroundColor: COLORS.goldSoft }]}>
-              <Ionicons name="chatbubbles-outline" size={18} color={COLORS.gold} />
+              <Ionicons name="school-outline" size={18} color={COLORS.maroon} />
             </View>
             <View style={styles.menuTextCol}>
-              <Text style={styles.menuTitle}>Artisan Conversations</Text>
-              <Text style={styles.menuSub}>Direct chat with cluster weavers & craftsmen</Text>
+              <Text style={styles.menuTitle}>Nodal Reviewer & AI Analytics Console</Text>
+              <Text style={styles.menuSub}>Approve sellers, inspect diaspora segments & export GMV</Text>
             </View>
             <Ionicons name="chevron-forward" size={18} color={COLORS.textMuted} />
           </TouchableOpacity>
         </View>
 
-        {/* Section 2: Account Details & Delivery Addresses */}
-        <View style={styles.sectionCard}>
-          <Text style={styles.sectionTitle}>Account & Delivery</Text>
-
-          <View style={styles.menuRow}>
-            <View style={[styles.menuIconCircle, { backgroundColor: COLORS.surfaceWarm }]}>
-              <Ionicons name="location-outline" size={18} color={COLORS.textPrimary} />
-            </View>
-            <View style={styles.menuTextCol}>
-              <Text style={styles.menuTitle}>Saved Delivery Address</Text>
-              <Text style={styles.menuSub} numberOfLines={2}>
-                {user?.address || 'Indiranagar, Bengaluru, Karnataka - 560038'}
-              </Text>
-            </View>
-          </View>
-
-          <View style={styles.menuRow}>
-            <View style={[styles.menuIconCircle, { backgroundColor: COLORS.surfaceWarm }]}>
-              <Ionicons name="mail-outline" size={18} color={COLORS.textPrimary} />
-            </View>
-            <View style={styles.menuTextCol}>
-              <Text style={styles.menuTitle}>India Post Speed Post Tracking</Text>
-              <Text style={styles.menuSub}>SMS alerts linked to {user?.phone || '+91 98765 43210'}</Text>
-            </View>
-          </View>
-        </View>
-
-        {/* Section 3: Academic Demo Credentials */}
+        {/* Demo Accounts Information */}
         <View style={styles.demoBanner}>
-          <Ionicons name="school-outline" size={22} color={COLORS.maroon} />
+          <Ionicons name="information-circle" size={22} color={COLORS.maroon} />
           <View style={styles.demoBannerText}>
-            <Text style={styles.demoBannerTitle}>Academic Evaluation Information</Text>
+            <Text style={styles.demoBannerTitle}>Academic Demo Accounts Available</Text>
             <Text style={styles.demoBannerDesc}>
-              Demo user: demo@bharatbazaar.com / password123.{'\n'}
-              Database: Local persistent SQLite with seeded artisans & orders.
+              • Buyer: demo@bharatbazaar.com / password123{'\n'}
+              • Artisan: artisan@bharatbazaar.com / password123{'\n'}
+              • Evaluator: admin@bharatbazaar.com / admin123
             </Text>
           </View>
         </View>
 
-        {/* Logout / Login CTA */}
+        {/* Logout */}
         {user ? (
           <CustomButton
             title="Sign Out"
@@ -235,7 +275,7 @@ const styles = StyleSheet.create({
   roleBadge: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: COLORS.goldSoft,
+    backgroundColor: COLORS.primarySoft,
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: 6,
@@ -245,7 +285,7 @@ const styles = StyleSheet.create({
   roleText: {
     fontSize: 10,
     fontWeight: '700',
-    color: COLORS.gold,
+    color: COLORS.primary,
     marginLeft: 4,
   },
   statsRow: {
@@ -283,10 +323,10 @@ const styles = StyleSheet.create({
     borderColor: COLORS.border,
   },
   sectionTitle: {
-    fontSize: 14,
+    fontSize: 13,
     fontWeight: '700',
     color: COLORS.textPrimary,
-    marginBottom: 12,
+    marginBottom: 10,
   },
   menuRow: {
     flexDirection: 'row',
@@ -323,7 +363,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderRadius: 14,
     padding: 14,
-    marginBottom: 18,
+    marginBottom: 16,
     alignItems: 'center',
   },
   demoBannerText: {
@@ -342,7 +382,7 @@ const styles = StyleSheet.create({
     lineHeight: 16,
   },
   logoutBtn: {
-    marginTop: 6,
+    marginTop: 4,
     marginBottom: 20,
   },
 });

@@ -6,6 +6,7 @@ import {
   StyleSheet,
   ScrollView,
   TouchableOpacity,
+  TextInput,
   Alert,
   StatusBar,
 } from 'react-native';
@@ -13,13 +14,25 @@ import { Ionicons } from '@expo/vector-icons';
 import { COLORS } from '../../constants/colors';
 import CustomHeader from '../../components/CustomHeader';
 import CustomButton from '../../components/CustomButton';
-import OrderTimeline from '../../components/OrderTimeline';
 import OrderStatusBadge from '../../components/OrderStatusBadge';
 import LoadingState from '../../components/LoadingState';
 import ErrorState from '../../components/ErrorState';
 import { orderService } from '../../services/orderService';
+import { productService } from '../../services/productService';
 import { notificationService } from '../../services/notificationService';
 import { formatCurrency, formatDate } from '../../utils/formatters';
+
+const NINE_EXPORT_STAGES = [
+  { key: 'Order Placed', title: '1. Order Placed', desc: 'Consignment booked & export manifest generated' },
+  { key: 'Seller Confirmation', title: '2. Seller Confirmation', desc: 'Artisan acknowledged & dimensions verified' },
+  { key: 'Product Packed', title: '3. Product Packed', desc: 'Tamper-proof export cushion packaging sealed' },
+  { key: 'Ready for Postal Dispatch', title: '4. Postal Dispatch Ready', desc: 'Handed to India Post local Dak Ghar' },
+  { key: 'Dispatched from India', title: '5. Dispatched from India', desc: 'Cleared Foreign Post Office (FPO) air mail' },
+  { key: 'International Transit', title: '6. International Transit', desc: 'In flight on bilateral postal carrier route' },
+  { key: 'Customs Processing', title: '7. Customs Processing', desc: 'Destination country postal customs inspection' },
+  { key: 'Out for Delivery', title: '8. Out for Delivery', desc: 'Handed to national postal carrier (USPS/Royal Mail)' },
+  { key: 'Delivered', title: '9. Delivered', desc: 'Package delivered at diaspora patron address' },
+];
 
 export default function OrderTrackingScreen({ route, navigation }) {
   const { orderId } = route.params || {};
@@ -28,6 +41,12 @@ export default function OrderTrackingScreen({ route, navigation }) {
   const [loading, setLoading] = useState(true);
   const [updating, setUpdating] = useState(false);
   const [error, setError] = useState(null);
+
+  // Review state
+  const [reviewRating, setReviewRating] = useState(5);
+  const [reviewComment, setReviewComment] = useState('');
+  const [submittingReview, setSubmittingReview] = useState(false);
+  const [reviewSubmitted, setReviewSubmitted] = useState(false);
 
   const fetchOrder = useCallback(async () => {
     if (!orderId) return;
@@ -51,26 +70,31 @@ export default function OrderTrackingScreen({ route, navigation }) {
     fetchOrder();
   }, [fetchOrder]);
 
-  // Demo status lifecycle simulator: Confirmed -> Processing -> Shipped -> Delivered
-  const handleAdvanceStatus = async (nextStatus) => {
+  // Stage advancement simulator for academic evaluation
+  const handleAdvanceStage = async (nextStage) => {
     if (!order) return;
     setUpdating(true);
     try {
-      const res = await orderService.updateOrderStatus(order.id, nextStatus);
-      if (res.success && res.order) {
-        setOrder(res.order);
+      const res = await orderService.updateShipmentStage(
+        order.id,
+        nextStage,
+        'International Postal Exchange Hub',
+        `Dispatched to ${nextStage} stage via India Post International Network.`
+      );
 
-        // Send local notification for the milestone
-        if (nextStatus === 'Shipped') {
-          await notificationService.notifyOrderShipped(res.order);
-        } else if (nextStatus === 'Delivered') {
-          await notificationService.notifyOrderDelivered(res.order);
+      if (res.success) {
+        // Local notifications on milestones
+        if (nextStage === 'Dispatched from India' || nextStage === 'International Transit') {
+          await notificationService.notifyOrderShipped(order);
+        } else if (nextStage === 'Delivered') {
+          await notificationService.notifyOrderDelivered(order);
         }
 
-        Alert.alert('Status Updated', `Order #${order.id} is now ${nextStatus}.`);
+        Alert.alert('Export Stage Advanced', `Consignment is now at: ${nextStage}`);
+        fetchOrder();
       }
     } catch (err) {
-      Alert.alert('Update Failed', err.message || 'Could not update status');
+      Alert.alert('Update Failed', err.message || 'Could not update stage');
     } finally {
       setUpdating(false);
     }
@@ -78,36 +102,67 @@ export default function OrderTrackingScreen({ route, navigation }) {
 
   const handleCancelOrder = () => {
     Alert.alert(
-      'Cancel Order',
-      'Are you sure you want to cancel this order? An automatic refund will be credited.',
+      'Cancel Export Order',
+      'Are you sure you want to cancel this international order? A full refund will be processed.',
       [
         { text: 'Keep Order', style: 'cancel' },
         {
-          text: 'Confirm Cancellation',
+          text: 'Cancel Order',
           style: 'destructive',
-          onPress: () => handleAdvanceStatus('Cancelled'),
+          onPress: async () => {
+            await orderService.updateOrderStatus(order.id, 'Cancelled');
+            fetchOrder();
+          },
         },
       ]
     );
   };
 
+  const handleSubmitReview = async () => {
+    if (!reviewComment.trim()) {
+      Alert.alert('Review Required', 'Please provide feedback on your authentic craft delivery.');
+      return;
+    }
+    const targetProduct = order?.items && order.items.length > 0 ? order.items[0].product_id : 'prd-wb-01';
+    setSubmittingReview(true);
+    try {
+      const res = await productService.addProductReview(targetProduct, {
+        rating: reviewRating,
+        comment: reviewComment,
+        user_name: order?.user_name || 'Diaspora Patron',
+      });
+      if (res.success) {
+        setReviewSubmitted(true);
+        Alert.alert('Review Submitted! 🎉', 'Thank you for supporting traditional Indian artisans!');
+      }
+    } catch (err) {
+      Alert.alert('Error', 'Could not post product review');
+    } finally {
+      setSubmittingReview(false);
+    }
+  };
+
   if (loading) {
-    return <LoadingState message="Tracking India Post shipment..." />;
+    return <LoadingState message="Tracking India Post International shipment..." />;
   }
 
   if (error || !order) {
     return <ErrorState message={error || 'Order record missing'} onRetry={fetchOrder} />;
   }
 
+  const shipment = order.shipment;
+  const currentStageName = shipment?.current_stage || 'Order Placed';
   const isCancelled = order.status === 'Cancelled';
-  const isDelivered = order.status === 'Delivered';
+  const isDelivered = currentStageName === 'Delivered' || order.status === 'Delivered';
+
+  const currentStageIndex = NINE_EXPORT_STAGES.findIndex((s) => s.key === currentStageName);
 
   return (
     <View style={styles.container}>
       <StatusBar barStyle="dark-content" backgroundColor={COLORS.surface} />
       <CustomHeader
         title={`Order #${order.id}`}
-        subtitle={`Placed on ${formatDate(order.created_at)}`}
+        subtitle={`Destination: ${order.destination_country || 'United States'}`}
         onBack={() => navigation.goBack()}
       />
 
@@ -116,74 +171,151 @@ export default function OrderTrackingScreen({ route, navigation }) {
         <View style={styles.speedPostHeaderCard}>
           <View style={styles.postLogoRow}>
             <View style={styles.postLogoCircle}>
-              <Ionicons name="mail" size={22} color="#FFFFFF" />
+              <Ionicons name="airplane" size={22} color="#FFFFFF" />
             </View>
             <View style={styles.postHeaderTextCol}>
-              <Text style={styles.postProviderTitle}>{order.courier || 'India Post Speed Post'}</Text>
+              <Text style={styles.postProviderTitle}>{order.courier || 'India Post International Speed Post'}</Text>
               <Text style={styles.postTrackingNum}>
-                Consignment No: <Text style={styles.trackingBold}>{order.tracking_number || 'IP883920194IN'}</Text>
+                EMS Consignment: <Text style={styles.trackingBold}>{order.tracking_number || 'IP883920194IN'}</Text>
+              </Text>
+              <Text style={styles.postOriginHub}>
+                Export Gateway: {shipment?.origin_hub || 'Kolkata Foreign Post Office (FPO)'}
               </Text>
             </View>
             <OrderStatusBadge status={order.status} />
           </View>
         </View>
 
-        {/* Live Timeline Section */}
+        {/* 9-Stage Postal Export Timeline */}
         <View style={styles.card}>
-          <Text style={styles.sectionTitle}>Dispatch Timeline</Text>
-          <OrderTimeline currentStatus={order.status} />
+          <Text style={styles.sectionTitle}>International Postal Export Stages (9 Stages)</Text>
+          <Text style={styles.subtext}>
+            Department of Posts Problem #99 verified postal export sequence:
+          </Text>
+
+          <View style={styles.timelineContainer}>
+            {NINE_EXPORT_STAGES.map((st, idx) => {
+              const isPast = idx < currentStageIndex;
+              const isCurrent = idx === currentStageIndex;
+              const isLast = idx === NINE_EXPORT_STAGES.length - 1;
+
+              return (
+                <View key={st.key} style={styles.timelineRow}>
+                  <View style={styles.stepIndicatorCol}>
+                    <View
+                      style={[
+                        styles.circle,
+                        isPast && styles.circlePast,
+                        isCurrent && styles.circleCurrent,
+                      ]}
+                    >
+                      <Ionicons
+                        name={isPast || isCurrent ? 'checkmark' : 'ellipse'}
+                        size={11}
+                        color="#FFFFFF"
+                      />
+                    </View>
+                    {!isLast ? (
+                      <View style={[styles.line, isPast && styles.linePast]} />
+                    ) : null}
+                  </View>
+
+                  <View style={styles.stepContentCol}>
+                    <Text
+                      style={[
+                        styles.stepTitle,
+                        isCurrent && styles.stepTitleCurrent,
+                        !isPast && !isCurrent && styles.stepTitlePending,
+                      ]}
+                    >
+                      {st.title}
+                    </Text>
+                    <Text style={styles.stepDesc}>{st.desc}</Text>
+                  </View>
+                </View>
+              );
+            })}
+          </View>
         </View>
 
-        {/* Academic Demo Interactive Controls */}
+        {/* Evaluator Lifecycle Simulator Controls */}
         <View style={styles.demoControlBox}>
           <View style={styles.demoHeaderRow}>
             <Ionicons name="flask-outline" size={16} color={COLORS.maroon} />
-            <Text style={styles.demoControlTitle}>Rubric Lifecycle Simulator</Text>
+            <Text style={styles.demoControlTitle}>Postal Export Lifecycle Simulator</Text>
           </View>
           <Text style={styles.demoControlDesc}>
-            Test the real-time order lifecycle & trigger notifications:
+            Advance international transit milestones to test real-time stages & notifications:
           </Text>
 
-          <View style={styles.statusButtonRow}>
-            <TouchableOpacity
-              style={[styles.simBtn, order.status === 'Processing' && styles.simBtnDisabled]}
-              disabled={updating || isCancelled}
-              onPress={() => handleAdvanceStatus('Processing')}
-            >
-              <Text style={styles.simBtnText}>→ Processing</Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              style={[styles.simBtn, order.status === 'Shipped' && styles.simBtnDisabled]}
-              disabled={updating || isCancelled}
-              onPress={() => handleAdvanceStatus('Shipped')}
-            >
-              <Text style={styles.simBtnText}>→ Shipped</Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              style={[styles.simBtn, order.status === 'Delivered' && styles.simBtnDisabled]}
-              disabled={updating || isCancelled}
-              onPress={() => handleAdvanceStatus('Delivered')}
-            >
-              <Text style={styles.simBtnText}>→ Delivered</Text>
-            </TouchableOpacity>
-          </View>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.simButtonsScroll}>
+            {NINE_EXPORT_STAGES.slice(1).map((s) => (
+              <TouchableOpacity
+                key={s.key}
+                style={[styles.simBtn, currentStageName === s.key && styles.simBtnActive]}
+                disabled={updating || isCancelled}
+                onPress={() => handleAdvanceStage(s.key)}
+              >
+                <Text style={styles.simBtnText}>→ {s.key}</Text>
+              </TouchableOpacity>
+            ))}
+          </ScrollView>
 
           {!isCancelled && !isDelivered ? (
-            <TouchableOpacity
-              style={styles.cancelLink}
-              onPress={handleCancelOrder}
-              disabled={updating}
-            >
-              <Text style={styles.cancelLinkText}>Cancel This Order</Text>
+            <TouchableOpacity style={styles.cancelLink} onPress={handleCancelOrder} disabled={updating}>
+              <Text style={styles.cancelLinkText}>Cancel International Consignment</Text>
             </TouchableOpacity>
           ) : null}
         </View>
 
+        {/* Post-Delivery Product Review (Quality Assurance) */}
+        {isDelivered && !reviewSubmitted ? (
+          <View style={styles.reviewCard}>
+            <View style={styles.reviewHeader}>
+              <Ionicons name="star" size={18} color={COLORS.gold} />
+              <Text style={styles.reviewHeaderTitle}>Rate Craft Quality & Packaging</Text>
+            </View>
+            <Text style={styles.reviewSub}>
+              Your delivered Indian handicraft has arrived! Help other diaspora patrons by sharing your feedback.
+            </Text>
+
+            {/* Star Rating Selector */}
+            <View style={styles.starRow}>
+              {[1, 2, 3, 4, 5].map((star) => (
+                <TouchableOpacity key={star} onPress={() => setReviewRating(star)}>
+                  <Ionicons
+                    name={star <= reviewRating ? 'star' : 'star-outline'}
+                    size={28}
+                    color={COLORS.gold}
+                    style={{ marginHorizontal: 4 }}
+                  />
+                </TouchableOpacity>
+              ))}
+            </View>
+
+            <TextInput
+              style={styles.reviewInput}
+              placeholder="e.g. Excellent packaging by India Post. Reached in perfect condition..."
+              placeholderTextColor={COLORS.textMuted}
+              multiline
+              numberOfLines={3}
+              value={reviewComment}
+              onChangeText={setReviewComment}
+            />
+
+            <CustomButton
+              title="Submit Product Review"
+              onPress={handleSubmitReview}
+              loading={submittingReview}
+              size="md"
+              style={{ marginTop: 8 }}
+            />
+          </View>
+        ) : null}
+
         {/* Ordered Craft Items */}
         <View style={styles.card}>
-          <Text style={styles.sectionTitle}>Ordered Items ({order.items?.length || 0})</Text>
+          <Text style={styles.sectionTitle}>Export Consignment Contents ({order.items?.length || 0})</Text>
           {order.items?.map((item) => (
             <View key={item.id} style={styles.itemRow}>
               {item.image ? (
@@ -204,38 +336,37 @@ export default function OrderTrackingScreen({ route, navigation }) {
           ))}
         </View>
 
-        {/* Delivery Destination & Contact Details */}
+        {/* Shipping Destination & Contact Details */}
         <View style={styles.card}>
-          <Text style={styles.sectionTitle}>Delivery Destination</Text>
+          <Text style={styles.sectionTitle}>International Delivery Address</Text>
           <View style={styles.addressBox}>
             <Ionicons name="location-outline" size={18} color={COLORS.primary} style={styles.addrIcon} />
             <View style={styles.addressTextCol}>
               <Text style={styles.recipientName}>{order.user_name}</Text>
               <Text style={styles.recipientPhone}>{order.user_phone}</Text>
               <Text style={styles.addressLine}>{order.delivery_address}</Text>
+              <Text style={styles.destCountry}>Destination: {order.destination_country || 'United States'}</Text>
             </View>
           </View>
         </View>
 
-        {/* Payment Summary */}
+        {/* Payment & Postage Summary */}
         <View style={styles.card}>
-          <Text style={styles.sectionTitle}>Payment Summary</Text>
+          <Text style={styles.sectionTitle}>Financial Breakdown</Text>
           <View style={styles.summaryLine}>
-            <Text style={styles.summaryLabel}>Mode</Text>
-            <Text style={styles.summaryValue}>{order.payment_method}</Text>
-          </View>
-          <View style={styles.summaryLine}>
-            <Text style={styles.summaryLabel}>Payment Status</Text>
-            <Text style={[styles.summaryValue, { color: COLORS.forestGreen }]}>{order.payment_status}</Text>
-          </View>
-          <View style={styles.summaryLine}>
-            <Text style={styles.summaryLabel}>Subtotal</Text>
+            <Text style={styles.summaryLabel}>Subtotal (Craft Items)</Text>
             <Text style={styles.summaryValue}>{formatCurrency(order.subtotal)}</Text>
           </View>
           <View style={styles.summaryLine}>
-            <Text style={styles.summaryLabel}>India Post Speed Post</Text>
-            <Text style={styles.summaryValue}>{order.delivery_fee === 0 ? 'FREE' : formatCurrency(order.delivery_fee)}</Text>
+            <Text style={styles.summaryLabel}>India Post International Speed Post</Text>
+            <Text style={styles.summaryValue}>{formatCurrency(order.delivery_fee)}</Text>
           </View>
+          {order.handling_fee ? (
+            <View style={styles.summaryLine}>
+              <Text style={styles.summaryLabel}>Protective Export Packaging</Text>
+              <Text style={styles.summaryValue}>{formatCurrency(order.handling_fee)}</Text>
+            </View>
+          ) : null}
           <View style={styles.divider} />
           <View style={styles.summaryLine}>
             <Text style={styles.totalTitle}>Total Amount</Text>
@@ -284,13 +415,18 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   postProviderTitle: {
-    fontSize: 14,
+    fontSize: 13,
     fontWeight: '700',
     color: COLORS.goldLight,
   },
   postTrackingNum: {
     fontSize: 11,
     color: '#F0E6D2',
+    marginTop: 2,
+  },
+  postOriginHub: {
+    fontSize: 10,
+    color: '#E0DCD6',
     marginTop: 2,
   },
   trackingBold: {
@@ -309,7 +445,68 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontWeight: '700',
     color: COLORS.textPrimary,
-    marginBottom: 12,
+    marginBottom: 4,
+  },
+  subtext: {
+    fontSize: 11,
+    color: COLORS.textSecondary,
+    marginBottom: 14,
+  },
+  timelineContainer: {
+    paddingLeft: 4,
+  },
+  timelineRow: {
+    flexDirection: 'row',
+    minHeight: 46,
+  },
+  stepIndicatorCol: {
+    alignItems: 'center',
+    width: 22,
+  },
+  circle: {
+    width: 18,
+    height: 18,
+    borderRadius: 9,
+    backgroundColor: '#DFD8D1',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  circlePast: {
+    backgroundColor: COLORS.forestGreen,
+  },
+  circleCurrent: {
+    backgroundColor: COLORS.primary,
+  },
+  line: {
+    width: 2,
+    flex: 1,
+    backgroundColor: '#E8DFD8',
+    marginVertical: 2,
+  },
+  linePast: {
+    backgroundColor: COLORS.forestGreen,
+  },
+  stepContentCol: {
+    flex: 1,
+    marginLeft: 10,
+    paddingBottom: 10,
+  },
+  stepTitle: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: COLORS.textPrimary,
+  },
+  stepTitleCurrent: {
+    fontWeight: '700',
+    color: COLORS.primary,
+  },
+  stepTitlePending: {
+    color: COLORS.textMuted,
+  },
+  stepDesc: {
+    fontSize: 11,
+    color: COLORS.textSecondary,
+    marginTop: 1,
   },
   demoControlBox: {
     backgroundColor: COLORS.goldSoft,
@@ -334,21 +531,19 @@ const styles = StyleSheet.create({
     color: COLORS.textSecondary,
     marginVertical: 6,
   },
-  statusButtonRow: {
+  simButtonsScroll: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
-    marginTop: 6,
+    marginTop: 4,
   },
   simBtn: {
-    flex: 1,
     backgroundColor: COLORS.maroon,
-    paddingVertical: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
     borderRadius: 8,
-    marginHorizontal: 3,
-    alignItems: 'center',
+    marginRight: 6,
   },
-  simBtnDisabled: {
-    opacity: 0.5,
+  simBtnActive: {
+    backgroundColor: COLORS.primary,
   },
   simBtnText: {
     color: '#FFFFFF',
@@ -358,12 +553,51 @@ const styles = StyleSheet.create({
   cancelLink: {
     alignSelf: 'center',
     marginTop: 10,
-    padding: 4,
   },
   cancelLinkText: {
     color: COLORS.error,
-    fontSize: 12,
+    fontSize: 11,
     fontWeight: '700',
+  },
+  reviewCard: {
+    backgroundColor: COLORS.surface,
+    padding: 16,
+    borderRadius: 16,
+    marginBottom: 14,
+    borderWidth: 1,
+    borderColor: COLORS.gold,
+  },
+  reviewHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  reviewHeaderTitle: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: COLORS.textPrimary,
+    marginLeft: 6,
+  },
+  reviewSub: {
+    fontSize: 11,
+    color: COLORS.textSecondary,
+    marginTop: 3,
+    marginBottom: 10,
+  },
+  starRow: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    marginBottom: 12,
+  },
+  reviewInput: {
+    backgroundColor: COLORS.surfaceWarm,
+    borderRadius: 10,
+    padding: 10,
+    fontSize: 13,
+    color: COLORS.textPrimary,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    minHeight: 65,
+    textAlignVertical: 'top',
   },
   itemRow: {
     flexDirection: 'row',
@@ -373,11 +607,11 @@ const styles = StyleSheet.create({
     borderBottomColor: COLORS.border,
   },
   itemThumb: {
-    width: 54,
-    height: 54,
+    width: 50,
+    height: 50,
     borderRadius: 8,
     backgroundColor: COLORS.surfaceWarm,
-    marginRight: 12,
+    marginRight: 10,
   },
   itemInfo: {
     flex: 1,
@@ -396,7 +630,7 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: '700',
     color: COLORS.primary,
-    marginTop: 3,
+    marginTop: 2,
   },
   addressBox: {
     flexDirection: 'row',
@@ -409,19 +643,25 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   recipientName: {
-    fontSize: 14,
+    fontSize: 13,
     fontWeight: '700',
     color: COLORS.textPrimary,
   },
   recipientPhone: {
-    fontSize: 12,
+    fontSize: 11,
     color: COLORS.textSecondary,
-    marginTop: 2,
+    marginTop: 1,
   },
   addressLine: {
     fontSize: 12,
     color: COLORS.textPrimary,
-    lineHeight: 18,
+    lineHeight: 17,
+    marginTop: 3,
+  },
+  destCountry: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: COLORS.maroon,
     marginTop: 4,
   },
   summaryLine: {

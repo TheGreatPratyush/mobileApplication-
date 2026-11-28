@@ -1,147 +1,220 @@
-# 🇮🇳 BharatBazaar — Discover India's Craftsmanship. Shop from Anywhere.
+# 🇮🇳 BharatBazaar — Discover India's Craftsmanship. Stay Connected to Your Roots.
+### *From India's artisans to your doorstep, worldwide.*
 
-> **Academic Project:** Mobile Application Development  
-> **Problem Statement:** India Post — A Bridge for the Indian Diaspora to Access Things Indian.  
+> **Official Problem Statement:** #99 — *India Post: A Bridge for Indian Diaspora to Access Things Indian*  
+> **Organisation:** Ministry of Communications | **Department:** Department of Posts (2024)  
+> **Domain:** Transportation & Logistics | **Category:** Software  
 > **Repository:** `https://github.com/TheGreatPratyush/mobileApplication-`  
-> **Author:** Pratyush Gupta  
+> **Lead Developer:** Pratyush Gupta  
 
 ---
 
-## 1. Project Overview & Vision
+## 1. Executive Summary & Problem Context
 
-**BharatBazaar** connects the global Indian diaspora and craft connoisseurs directly with traditional artisans, micro-enterprises (MSMEs), and GI-certified craft clusters across India. Through an integrated partnership model inspired by **India Post Speed Post**, traditional goods — from hand-painted Jaipur blue pottery and Varanasi Katan silk sarees to Bastar tribal lost-wax Dhokra metalcrafts and Channapatna ivory-wood toys — are discovered, purchased, and delivered with reliable domestic and international consignment tracking.
+The **Department of Posts (India Post)** operates an expansive international postal exchange network spanning **219 countries and territories** worldwide. Across North America, Europe, the Middle East, Southeast Asia, and Australasia lives a vast Indian diaspora community of over 32 million Non-Resident Indians (NRIs) and Persons of Indian Origin (PIOs). 
 
-### Key Goals
-- **Empower Indian Artisans:** Direct-to-consumer marketplace cutting out layers of middlemen.
-- **Authenticity Assurance:** Regional GI (Geographical Indication) tags and artisan verification.
-- **Logistics Integration:** Simulated India Post Speed Post consignment booking and milestone-based status updates.
-- **Mobile-First Experience:** Built with genuine React Native, Expo, and standard JavaScript hooks following clean student-developer conventions.
+While living thousands of miles away from their cultural homeland, these diaspora populations continually require authentic Indian cultural products:
+- **Puja Samagri & Religious Heritage:** Sanctified clay idols from Kumartuli, brass panchpradeep, pure dhoop cones, havan samagri.
+- **Authentic Regional Textiles & Traditional Attire:** Handloom Banarasi Katan silk, Bishnupur Baluchari narrative sarees, Santiniketan Kantha stitch dupattas.
+- **Regional Delicacies & Heritage Food:** GI-tagged winter Joynagar Moya, liquid date-palm Nolen Gur, GI Darjeeling orthodox teas.
+- **Traditional Handicrafts & Home Decor:** Terracotta Bankura horses from Bishnupur, Jaipur quartz blue pottery, Bastar lost-wax Dhokra bell metal.
+
+Currently, global diaspora buyers face three major hurdles:
+1. **Authenticity Deficit:** Generic global e-commerce portals frequently list mass-manufactured replicas with questionable GI pedigree.
+2. **Opaque & Exorbitant International Transit Costs:** Small artisans lack the tools to estimate bilateral international postal tariffs, while private couriers charge unpredictable rates.
+3. **Artisan Isolation:** Local Indian artisans, micro-enterprises (MSMEs), and rural self-help cooperatives lack international export knowledge and direct customer access.
+
+### The BharatBazaar Solution
+BharatBazaar establishes a direct digital bridge:
+$$\text{Indian Diaspora Abroad} \longleftrightarrow \text{BharatBazaar App} \longleftrightarrow \text{Verified Artisans \& MSMEs} \longleftrightarrow \text{India Post 9-Stage Export}$$
 
 ---
 
 ## 2. Six Evaluation Criteria Mapping
 
-This project was built to address all six evaluation criteria from the strict Mobile Application Development rubric:
-
-| Criterion | Rubric Requirement | BharatBazaar Implementation & Evidence |
+| Evaluation Criterion | Academic Rubric Expectation | BharatBazaar Working Implementation |
 |---|---|---|
-| **1. Mobile Fundamentals & Native UI Components** | Correct use of `View`, `Text`, `Image`, `Pressable`/`TouchableOpacity`, `TextInput`, `ScrollView`, safe area handling, responsive layouts, consistent color system, zero visible text outside `<Text>`. | Implemented throughout `frontend/src/components` and `frontend/src/screens`. Includes custom reusable components (`CustomButton`, `CustomHeader`, `ProductCard`, `SearchBar`, `LoadingState`, `ErrorState`, `EmptyState`, `OrderStatusBadge`, `OrderTimeline`). Styled with Indian artisan theme (Cream `#FAF6F0`, Terracotta `#C84B31`, Maroon `#6B1724`, Gold `#C59B27`). |
-| **2. Screen Architecture & Navigation** | Real React Navigation, stack and bottom tab navigation, passing `route.params`, working back navigation, deep navigation from notifications. | Implemented via `@react-navigation/native-stack` (`RootNavigator.js`) and `@react-navigation/bottom-tabs` (`MainTabNavigator.js`). Modals and detail routes (`ProductDetail`, `Checkout`, `OrderTracking`, `Chat`, `SellerUpload`) accept typed parameters via `route.params`. |
-| **3. Remote Integration & Local Persistence** | Working REST backend, loading/error/retry states, FlatList pagination/refresh, AsyncStorage persistence with `JSON.stringify`/`JSON.parse` surviving app restart. | Full Express backend (`backend/src/server.js`) backed by SQLite (`bharatbazaar.sqlite`). `asyncStorage.js` serializes user session, shopping cart, wishlist items, user preferences, and recently viewed products. Cart and session reload upon restart. |
-| **4. Real-Time UX & Action Lifecycle** | Working conversation interface with distinct message bubbles, status indicators (sending/sent/failed), retry mechanism, keyboard-safe input, and order status lifecycle. | `ChatScreen.js` provides keyboard-safe messaging (`KeyboardAvoidingView`), sending spinner, sent ticks, failed status with retry button, and simulated artisan auto-replies. `OrderTrackingScreen.js` models the full lifecycle: `Pending` → `Confirmed` → `Processing` → `Shipped` → `Delivered` / `Cancelled`. |
-| **5. Device Hardware, Permissions & Media** | Camera/gallery permissions, granted/denied/revoked handling, image selection, image preview, confirm/cancel, and persistent media reference handling. | `SellerUploadScreen.js` implements `expo-image-picker` with complete permission handling (denied alerts, granted flow, change photo, discard preview, non-automatic submission, and backend upload to `/api/products`). |
-| **6. Notifications & Failure Handling** | Working Expo notifications, permissions, tap navigation with payload IDs, duplicate prevention, and offline/error handling. | `notificationService.js` and `NotificationContext.js` use `expo-notifications` to trigger local alerts for Order Confirmation, Speed Post Dispatch, Delivery, and New Messages. Tapping a notification navigates directly to the relevant order or conversation. |
+| **1. Mobile Fundamentals & Native UI Components** | Idiomatic React Native, native primitives (`View`, `Text`, `Image`, `TouchableOpacity`, `TextInput`, `ScrollView`, `FlatList`), safe-area handling, zero bare text, responsive Indian theme palette. | Implemented across `frontend/src/components` and `frontend/src/screens`. Built with Cream (`#FAF6F0`), Terracotta (`#C84B31`), Royal Maroon (`#6B1724`), and Gold (`#C59B27`) design tokens. Tested for background-to-foreground app lifecycle resilience. |
+| **2. Screen Architecture & Navigation** | Real React Navigation, stack + bottom tabs, typed `route.params`, deep notification tap routing, zero dead ends. | Configured in `RootNavigator.js` and `MainTabNavigator.js` using `@react-navigation/native-stack` and `@react-navigation/bottom-tabs`. Deep navigation handles routes: `Home` → `RegionalDiscovery` → `RegionDetail` → `ProductDetail` → `Cart` → `Checkout` → `OrderTracking`. |
+| **3. Remote Data & Local Persistence** | Working REST API, loading/error/retry states, FlatList pull-to-refresh, AsyncStorage with safe JSON serialization surviving full restart. | Backed by Node.js/Express (`backend/src/server.js`) and SQLite (`bharatbazaar.sqlite`). `asyncStorage.js` serializes user session, shopping cart, cultural preferences, wishlist, and recently viewed products across app restarts. |
+| **4. Real-Time UX & Action Lifecycle** | Working artisan messaging, sending/sent/failed status feedback, retry button, keyboard-safe input, and 9-stage order export lifecycle. | `ChatScreen.js` implements keyboard-safe messaging (`KeyboardAvoidingView`), optimistic sending state, sent ticks, failed status with retry button, and simulated artisan auto-replies. `OrderTrackingScreen.js` models all 9 international postal export stages. |
+| **5. Device Hardware, Permissions & Media** | Expo ImagePicker, permission rationale, denial & revocation handling, image preview, discard, confirmation, non-automatic submission. | `SellerUploadScreen.js` handles camera/gallery permissions with graceful refusal notices, image selection, image preview, removal confirmation, and multipart/JSON upload to `/api/products`. |
+| **6. Notifications, App-State & Failure Handling** | Working Expo notifications, permissions, tap navigation with payload IDs, duplicate prevention, and offline/error handling. | `notificationService.js` and `NotificationContext.js` use `expo-notifications` to trigger local alerts for Order Confirmation, Speed Post Dispatch, Delivery, and Artisan Messages with deep routing on tap. |
 
 ---
 
-## 3. Technology Stack
+## 3. Regional Indian Artisan Ecosystem (Mandatory Official Clusters)
 
-### Frontend (Mobile App)
-- **Framework:** React Native (Expo SDK 58)
-- **Language:** JavaScript (ES6+ with React Hooks)
-- **Navigation:** React Navigation (`@react-navigation/native`, `@react-navigation/native-stack`, `@react-navigation/bottom-tabs`)
-- **State & Persistence:** React Context API + `@react-native-async-storage/async-storage`
-- **Hardware & Native:** `expo-image-picker`, `expo-notifications`, `expo-status-bar`, `react-native-safe-area-context`, `@expo/vector-icons`
-- **Styling:** React Native `StyleSheet` with modular Design System constants
+As highlighted in **Department of Posts Problem Statement #99**, BharatBazaar does not treat regional specialties as flat category tags. Instead, it features a dedicated **Regional Discovery Screen** and **Region Detail Screen** celebrating ancestral clusters:
 
-### Backend (REST API)
-- **Runtime:** Node.js (v18+)
-- **Framework:** Express.js 4.x
-- **Database:** SQLite (`better-sqlite3`) with WAL journal mode
-- **Middleware:** `cors`, JSON body parsing, central error handler
+### 1. Kumartuli, Kolkata, West Bengal
+- **Category:** Sacred Clay Sculptures & Puja Samagri
+- **Heritage:** 300-year-old riverfront potters' guild along the Hooghly River. Master *mritshilpis* hand-sculpt sanctified Durga Pratimas using sacred Ganges alluvial clay (*entel mati*) and dried *sholapith* floral crowns (*mukut*).
+- **International Significance:** Crafts sanctified murtis and brass puja samagri for 80+ diaspora community celebrations across the UK, USA, and Canada.
+
+### 2. Santiniketan, Birbhum, West Bengal
+- **Category:** Tagore Heritage Leather Craft & Kantha Stitch
+- **Heritage:** Pioneered under Gurudev Rabindranath Tagore's Sriniketan rural reconstruction movement. Blends indigenous Santhal tribal motifs with Bauhaus geometric forms on vegetable-tanned grain sheepskin and tussar silk Kantha running embroidery.
+
+### 3. Joynagar, South 24 Parganas, West Bengal
+- **Category:** GI-Certified Heritage Confections & Regional Food
+- **Heritage:** Home of the world-famous **GI Joynagar Moa** (GI Certificate #505), made exclusively with popped Kanakchur paddy (*khoi*), wild date palm Nolen Gur, pure cow ghee, and cardamom. Vacuum-sealed in nitrogen-flushed packaging for international postal export.
+
+### 4. Bishnupur, Bankura, West Bengal
+- **Category:** Malla Dynastic Terracotta & Baluchari Weaving
+- **Heritage:** Royal seat of the 17th-century Malla kings. World-famous for the iconic terracotta Bankura horse figurine with its erect ears and epic Baluchari silk sarees depicting Ramayana scenes.
+
+### Additional Major Indian Artisan Clusters
+- **Jaipur, Rajasthan:** Low-fired quartz Egyptian-paste Blue Pottery & Kundan Meenakari royal jewelry.
+- **Varanasi, Uttar Pradesh:** Pure Katan silk Kadwa zari handloom sarees with GI certification.
+- **Bastar, Chhattisgarh:** 4,000-year-old lost-wax Dhokra bell metal casting.
+- **Channapatna, Karnataka:** Ivory-wood turned toys colored with non-toxic turmeric and indigo vegetable dyes.
+- **Srinagar, Kashmir:** Authentic GI Pashmina Cashmere hand-spun from mountain Capra Hircus fleece.
 
 ---
 
-## 4. Project Folder Structure
+## 4. International Shipping Estimator & Postal Export
+
+### International Postage Calculation Service
+Implemented in `backend/src/services/shippingCalculator.js`, the estimator supports 7 key diaspora countries and domestic India:
+
+| Destination Country | Postal Partner Carrier | Base Tariff (up to 500g) | Add per 500g | Est. Transit |
+|---|---|---|---|---|
+| **United States** | India Post EMS / USPS Exchange | ₹1,200 | ₹350 | 6–9 business days |
+| **United Kingdom** | India Post EMS / Royal Mail | ₹1,100 | ₹300 | 5–8 business days |
+| **Canada** | India Post EMS / Canada Post | ₹1,250 | ₹350 | 7–10 business days |
+| **Australia** | India Post EMS / Australia Post | ₹1,300 | ₹380 | 6–9 business days |
+| **United Arab Emirates** | India Post EMS / Emirates Post | ₹750 | ₹220 | 3–5 business days |
+| **Singapore** | India Post EMS / SingPost | ₹800 | ₹240 | 3–6 business days |
+| **Germany** | India Post EMS / Deutsche Post | ₹1,150 | ₹320 | 6–8 business days |
+| **India (Domestic)** | India Post Speed Post | ₹120 | ₹60 | 2–4 business days |
+
+- **Handling & Protective Export Packaging:** ₹150 for fragile items (clay idols, pottery, terracotta), ₹80 for textiles and food items.
+- **Official Disclaimer Displayed:**  
+  > *"Indicative demonstration estimate — actual international postage charges, customs duties, and delivery times depend on postal rules and destination."*
+
+### 9-Stage International Postal Export Lifecycle
+Every international order on BharatBazaar creates an export shipment record with an **India Post Speed Post Tracking Number** (`IPXXXXXXXXXIN`) and tracks through all 9 stages:
+
+```
+[1. Order Placed] 
+       ↓
+[2. Seller Confirmation]
+       ↓
+[3. Product Packed] (Export shock-cushioning & moisture barrier applied)
+       ↓
+[4. Ready for Postal Dispatch] (Handed to local India Post Dak Ghar)
+       ↓
+[5. Dispatched from India] (Cleared Kolkata / Mumbai Foreign Post Office - FPO)
+       ↓
+[6. International Transit] (In flight on bilateral air mail corridor)
+       ↓
+[7. Customs Processing] (Destination country postal customs declaration - CN22/CN23)
+       ↓
+[8. Out for Delivery] (Transferred to USPS / Royal Mail / Canada Post carrier)
+       ↓
+[9. Delivered] (Signature confirmed at diaspora doorstep)
+```
+
+Both buyers and sellers can follow and update these stages via interactive simulator buttons on `OrderTrackingScreen.js` and `SellerDashboardScreen.js`.
+
+---
+
+## 5. AI/ML Buyer Segmentation & Explainable Recommendation Engine
+
+To directly address the **AI/ML and customer segmentation requirement** of Problem Statement #99, BharatBazaar implements an explainable cultural preference scoring algorithm (`backend/src/services/recommendationEngine.js`).
+
+### Recommendation Scoring Formula
+$$\text{Score} = w_{\text{cat}} (30) + w_{\text{reg}} (25) + w_{\text{fest}} (20) + w_{\text{cur}} (15) + w_{\text{dest}} (10)$$
+
+- **Category Affinity (+30 pts):** Matches buyer's preferred product categories (e.g. Puja Samagri, Textiles).
+- **Regional Cluster Affinity (+25 pts):** Matches buyer's preferred Indian home regions (e.g. Kumartuli, Joynagar).
+- **Festive & Seasonal Tag Match (+20 pts):** Matches active festive traditions (e.g. Durga Puja, Diwali).
+- **Curated Artisan Endorsement (+15 pts):** Featured or trending status.
+- **Diaspora Destination Transit (+10 pts):** Verified safe transit history to buyer's destination country.
+
+### Explainable AI Reason Display
+Instead of a black-box list, every product displays an intuitive cultural reason:
+- *"Matches your interest in puja samagri • Handcrafted in Kumartuli, Kolkata, one of your preferred artisan clusters"*
+- *"Curated for your DURGA PUJA festive celebrations"*
+- *"Selected based on your diaspora interest in GI Joynagar delicacies"*
+
+### Aggregated Diaspora Population Segments (Admin Console)
+1. **Festive & Puja Diaspora Connoisseurs:** 1,420 sample patrons (USA, UK, Canada). Demand for clay murtis, temple samagri, brass lamps (+38% YoY).
+2. **Regional Heritage Sweets & Foods Segment:** 980 sample patrons (UAE, Singapore, USA). Demand for GI Joynagar Moya and Nolen Gur (+45% YoY winter spike).
+3. **Heritage Handloom & Wedding Troussier:** 2,150 sample patrons (USA, UK, Germany). Demand for pure Katan Banarasi and Baluchari bridal silks (+29% YoY).
+4. **Ethical Craft & Home Decor Collectors:** 810 sample patrons (Australia, Germany, Singapore). Demand for Bastar metalcraft and Santiniketan leather (+22% YoY).
+
+---
+
+## 6. Complete User Journeys
+
+### A. International Diaspora Buyer Journey
+1. **Discover:** Opens BharatBazaar, views the Department of Posts #99 bridge mission, and sets destination country (e.g., United States).
+2. **Personalize:** Configures cultural preferences (`BuyerPreferencesScreen.js`) selecting home regions (Kumartuli, Joynagar) and festivals (Durga Puja, Diwali).
+3. **Explore Clusters:** Browses ancestral artisan clusters (`RegionalDiscoveryScreen.js`) and seasonal collections (`SeasonalCollectionsScreen.js`).
+4. **Examine Authenticity:** Inspects product weight, GI credentials, and artisan story on `ProductDetailScreen.js`.
+5. **Estimate Postage:** Views automated India Post international EMS postage breakdown to their country.
+6. **Checkout:** Places simulated export order; receives immediate local notification.
+7. **Track Consignment:** Follows all 9 international postal stages on `OrderTrackingScreen.js`.
+8. **Review Quality:** Once delivered, submits a star rating and comment to support the artisan cooperative.
+
+### B. Indian Seller & Artisan Journey
+1. **Onboard:** Registers on `SellerOnboardingScreen.js` entering cluster name, state, district, and MSME registration number.
+2. **Track Verification:** Follows verification status (`Not Submitted` → `Pending Review` → `Verified`).
+3. **Publish Craft:** Uses `SellerUploadScreen.js` to pick high-res craft photos via Expo ImagePicker, previews, and lists product on the global catalog.
+4. **Manage Dispatches:** Uses `SellerDashboardScreen.js` to mark products as *Packed* and *Handed to Post Office*.
+5. **Chat with Diaspora:** Responds to international customer queries in real-time on `ChatScreen.js`.
+
+### C. Department of Posts Evaluator / Admin Journey
+1. **Console Access:** Opens `AdminDashboardScreen.js` from profile.
+2. **Review Sellers:** Inspects pending artisan applications and clicks **Approve & Verify** or **Reject**.
+3. **Analyze Segments:** Examines diaspora consumption segments, export GMV, and country delivery breakdowns across 219 postal destinations.
+
+---
+
+## 7. Technology Stack & Project Structure
 
 ```
 mobileApplicationProjct/
 ├── backend/
 │   ├── package.json
-│   ├── bharatbazaar.sqlite         # Persistent SQLite database (auto-created on start)
-│   ├── test-e2e.js                 # 10-suite automated verification script
+│   ├── bharatbazaar.sqlite         # Persistent SQLite database (WAL mode)
+│   ├── test-e2e.js                 # 16-suite master test verification script
 │   └── src/
-│       ├── app.js                  # Express application setup & route mounting
-│       ├── server.js               # HTTP server listening on port 5001
+│       ├── app.js                  # Express application with all mounted routes
+│       ├── server.js               # Server listening on port 5001
 │       ├── database/
-│       │   └── db.js               # SQLite table definitions & rich Indian seed data
-│       ├── controllers/
-│       │   ├── authController.js   # Login, registration, profile
-│       │   ├── productController.js# Products, categories, search, seller upload
-│       │   ├── orderController.js  # Order placement, list, detail, status updates
-│       │   └── chatController.js   # Conversations, messaging, artisan auto-replies
-│       ├── routes/
-│       │   ├── authRoutes.js
-│       │   ├── productRoutes.js
-│       │   ├── orderRoutes.js
-│       │   └── chatRoutes.js
-│       └── middleware/
-│           ├── authMiddleware.js   # Bearer token & demo fallback
-│           └── errorHandler.js     # Standardized JSON error response
+│       │   └── db.js               # SQLite schema & rich Indian seed data
+│       ├── controllers/            # auth, product, order, chat, region, shipping,
+│       │                           # preference, collection, seller, admin, review
+│       ├── routes/                 # Express routers for all 10 domain entities
+│       ├── services/               # shippingCalculator.js, recommendationEngine.js
+│       └── middleware/             # authMiddleware.js, errorHandler.js
 │
 ├── frontend/
-│   ├── App.js                      # Root application component with Context Providers
-│   ├── app.json                    # Expo project configuration & permission strings
+│   ├── App.js                      # Context provider tree & navigation container
+│   ├── app.json                    # Expo config & hardware permission rationale
 │   ├── package.json
 │   └── src/
-│       ├── constants/
-│       │   ├── colors.js           # Cream, Terracotta, Maroon, Gold palette
-│       │   ├── theme.js            # Spacing, typography, and elevation
-│       │   └── apiConfig.js        # Configurable API base URL (Android/iOS/Device)
-│       ├── components/
-│       │   ├── CustomButton.js     # Primary, outline, gold, danger button variants
-│       │   ├── CustomHeader.js     # Heritage header with back & action buttons
-│       │   ├── SearchBar.js        # Search input with clear button
-│       │   ├── ProductCard.js      # Card with image, GI badge, wishlist, and cart action
-│       │   ├── CategoryCard.js     # Category pill with icon
-│       │   ├── LoadingState.js     # Branded spinner
-│       │   ├── ErrorState.js       # User-friendly error message with retry button
-│       │   ├── EmptyState.js       # Empty state illustration & CTA
-│       │   ├── OrderStatusBadge.js # Status badge (Confirmed, Processing, Shipped, Delivered)
-│       │   └── OrderTimeline.js    # Visual 4-step dispatch timeline
-│       ├── context/
-│       │   ├── AuthContext.js      # Authentication state & session restore
-│       │   ├── CartContext.js      # Cart management & AsyncStorage synchronization
-│       │   ├── WishlistContext.js  # Saved crafts toggle & persistence
-│       │   └── NotificationContext.js # Foreground handler & notification tap routing
-│       ├── navigation/
-│       │   ├── RootNavigator.js    # Stack navigation (Auth, Tabs, Modals)
-│       │   └── MainTabNavigator.js # Bottom tabs (Home, Explore, Cart, Orders, Profile)
+│       ├── constants/              # colors.js, theme.js, apiConfig.js
+│       ├── components/             # Reusable UI component library
+│       ├── context/                # AuthContext, CartContext, WishlistContext, NotificationContext
+│       ├── navigation/             # RootNavigator.js (Stack), MainTabNavigator.js (Tabs)
 │       ├── screens/
-│       │   ├── auth/
-│       │   │   ├── WelcomeScreen.js
-│       │   │   ├── LoginScreen.js
-│       │   │   └── RegisterScreen.js
-│       │   ├── home/
-│       │   │   └── HomeScreen.js
-│       │   ├── products/
-│       │   │   ├── ProductListScreen.js
-│       │   │   └── ProductDetailScreen.js
-│       │   ├── cart/
-│       │   │   └── CartScreen.js
-│       │   ├── checkout/
-│       │   │   └── CheckoutScreen.js
-│       │   ├── orders/
-│       │   │   ├── OrderListScreen.js
-│       │   │   └── OrderTrackingScreen.js
-│       │   ├── chat/
-│       │   │   └── ChatScreen.js
-│       │   ├── seller/
-│       │   │   └── SellerUploadScreen.js
-│       │   └── profile/
-│       │       └── ProfileScreen.js
-│       ├── services/
-│       │   ├── api.js              # Fetch client with token injection
-│       │   ├── authService.js
-│       │   ├── productService.js
-│       │   ├── orderService.js
-│       │   ├── chatService.js
-│       │   └── notificationService.js # Expo Notifications scheduler & permission handler
-│       ├── storage/
-│       │   └── asyncStorage.js     # Safe JSON serialization/deserialization helpers
-│       └── utils/
-│           ├── formatters.js       # INR currency formatter (₹) and dates
-│           └── validation.js       # Form validation logic
+│       │   ├── auth/               # WelcomeScreen, LoginScreen, RegisterScreen
+│       │   ├── home/               # HomeScreen, RegionalDiscoveryScreen, RegionDetailScreen,
+│       │   │                       # SeasonalCollectionsScreen
+│       │   ├── products/           # ProductListScreen, ProductDetailScreen
+│       │   ├── cart/               # CartScreen
+│       │   ├── checkout/           # CheckoutScreen (International Shipping)
+│       │   ├── orders/             # OrderListScreen, OrderTrackingScreen (9 Stages & Reviews)
+│       │   ├── chat/               # ChatScreen (Artisan Messaging)
+│       │   ├── seller/             # SellerOnboardingScreen, SellerDashboardScreen, SellerUploadScreen
+│       │   └── profile/            # ProfileScreen, BuyerPreferencesScreen, AdminDashboardScreen
+│       ├── services/               # API clients for all backend controllers
+│       ├── storage/                # asyncStorage.js (Safe JSON serialization)
+│       └── utils/                  # formatters.js (₹ INR), validation.js
 │
 ├── README.md
 └── .gitignore
@@ -149,122 +222,86 @@ mobileApplicationProjct/
 
 ---
 
-## 5. Installation & Startup Instructions
+## 8. Installation & Startup Instructions
 
 ### Prerequisites
 - **Node.js:** v18.0.0 or higher
 - **npm:** v9.0.0 or higher
-- **Expo Go App** (on physical Android/iOS phone) OR Android Studio / Xcode Simulator
+- **Expo Go App** (on mobile device) OR Android Studio / Xcode Simulator
 
-### Step 1: Install Backend Dependencies
+### Terminal 1: Start Backend Server
 ```bash
 cd backend
 npm install
-```
-
-### Step 2: Install Frontend Dependencies
-```bash
-cd ../frontend
-npm install
-```
-
-### Step 3: Start the Backend Server
-In your first terminal tab:
-```bash
-cd backend
 npm start
 ```
-*The server will start on port `5001` and automatically initialize and seed the SQLite database (`bharatbazaar.sqlite`).*
+*Server starts on port `5001` and initializes SQLite database `bharatbazaar.sqlite`.*
 
-### Step 4: Configure API Host (If testing on Physical Phone)
-Open `frontend/src/constants/apiConfig.js`:
-- **Android Emulator:** Automatically connects to `http://10.0.2.2:5001/api`
-- **iOS Simulator / macOS:** Automatically connects to `http://localhost:5001/api`
-- **Physical Device:** Update the IP to your computer's local Wi-Fi IP (e.g. `http://192.168.1.15:5001/api`).
-
-### Step 5: Start the Frontend Application
-In your second terminal tab:
-```bash
-cd frontend
-npm start
-```
-- Press `a` to open Android Emulator.
-- Press `i` to open iOS Simulator.
-- Or scan the QR code with the **Expo Go** app on your phone.
-
----
-
-## 6. Demo Credentials & Test Accounts
-
-You can sign in immediately using pre-configured student demo credentials:
-
-| Field | Demo Account Value |
-|---|---|
-| **Email** | `demo@bharatbazaar.com` |
-| **Password** | `password123` |
-| **Name** | Priya Sharma |
-| **Role** | Patron / Buyer |
-| **Delivery Address** | B-402, Lotus Residency, 12th Main Road, Indiranagar, Bengaluru, Karnataka - 560038 |
-| **Phone** | +91 98765 43210 |
-
-> **Tip:** On the Login screen, tap the **"Auto-Fill Demo"** button at the top to automatically populate these credentials. You can also explore the app as a guest by tapping **"Explore Marketplace as Guest"** on the Welcome screen.
-
----
-
-## 7. Backend REST API Endpoints
-
-### Authentication
-- `POST /api/auth/register` — Register a new patron account
-- `POST /api/auth/login` — Sign in and receive user profile & token
-- `GET /api/auth/me` — Retrieve profile of authenticated user
-
-### Products & Categories
-- `GET /api/categories` — List all craft categories (Handicrafts, Textiles, Pottery, Jewellery, Home Decor, Regional)
-- `GET /api/products` — List products (supports query filters: `?category=...&search=...&featured=1&trending=1`)
-- `GET /api/products/:id` — Retrieve full product details including artisan seller information and photo gallery
-- `POST /api/products` — Artisan seller endpoint to publish a newly handcrafted product
-
-### Orders
-- `POST /api/orders` — Place order from checkout with Speed Post tracking number generation
-- `GET /api/orders` — Retrieve past orders for current user
-- `GET /api/orders/:id` — Retrieve single order breakdown and consignment details
-- `PATCH /api/orders/:id/status` — Advance or cancel order status (`Confirmed` → `Processing` → `Shipped` → `Delivered` / `Cancelled`)
-
-### Conversations & Messaging
-- `GET /api/conversations` — Retrieve all active user chats with artisan sellers
-- `POST /api/conversations/start` — Start a new chat with a seller about a product
-- `GET /api/conversations/:id/messages` — Retrieve message history
-- `POST /api/conversations/:id/messages` — Send a message (triggers simulated artisan auto-reply)
-
----
-
-## 8. Automated Test Procedure
-
-To verify the entire backend, database, and business logic before demonstration, run:
-
+### Terminal 2: Run Automated Test Verification
 ```bash
 cd backend
 node test-e2e.js
 ```
+*Verifies all 16 test suites covering Problem Statement #99 requirements.*
 
-### Verified Test Cases:
-1. `GET /api/health` — API server up and operational.
-2. `POST /api/auth/login` — Demo credentials authentication and bearer token issue.
-3. `POST /api/auth/register` — New buyer registration and persistence.
-4. `GET /api/categories` — 6 craft categories retrieved.
-5. `GET /api/products` — 8+ rich GI-certified Indian craft products retrieved.
-6. `GET /api/products?category=pottery` — Category filtering verified.
-7. `GET /api/products?search=saree` — Full-text search verified.
-8. `GET /api/products/:id` — Product detail and artisan relation verified.
-9. `POST /api/products` — Seller product upload persisted to SQLite.
-10. `POST /api/orders` — Multi-item order creation with India Post consignment tracking ID.
-11. `PATCH /api/orders/:id/status` — Lifecycle transition (`Processing` → `Shipped` → `Delivered`).
-12. `POST /api/conversations/:id/messages` — Real-time chat message delivery.
+### Terminal 3: Start React Native Mobile Frontend
+```bash
+cd frontend
+npm install
+npm start
+```
+- Press `a` for Android Emulator.
+- Press `i` for iOS Simulator.
+- Or scan the QR code using the **Expo Go** app on your physical mobile phone.
 
 ---
 
-## 9. Technical Limitations & Notes
+## 9. Demo Credentials & Accounts
 
-1. **Simulated Payments:** In accordance with academic guidelines, no real payment gateway credentials (Razorpay/Stripe) are integrated; checkout provides a simulated selection between UPI, India Post VPP (Cash on Delivery), Net Banking, and Cards, generating a real order in the backend database.
-2. **Push Notifications:** Uses Expo's Local Notification scheduler (`expo-notifications`). Notifications are scheduled on the device and respond to order confirmations, status transitions, and taps without requiring a paid Apple Developer or Google Play Console account.
-3. **Local Wi-Fi Network Access:** When testing on a physical phone with Expo Go, the mobile device must be connected to the same Wi-Fi network as the laptop running the backend server, and the IP in `frontend/src/constants/apiConfig.js` should point to your computer's local IP address.
+| Role | Email | Password | Details |
+|---|---|---|---|
+| **Diaspora Patron (Buyer)** | `demo@bharatbazaar.com` | `password123` | Priya Sharma, San Jose, California, USA |
+| **Verified Artisan (Seller)** | `artisan@bharatbazaar.com` | `password123` | Ramesh Chandra Pal, Kumartuli, Kolkata |
+| **Pending Artisan** | `newartisan@bharatbazaar.com` | `password123` | Subhash Mandal, Joynagar Sweets Co-op |
+| **Department of Posts Evaluator** | `admin@bharatbazaar.com` | `admin123` | Nodal Officer, Dak Bhawan, New Delhi |
+
+> **Auto-Fill Feature:** On the Login screen, tap the **"Auto-Fill Demo"** button to immediately populate credentials.
+
+---
+
+## 10. Master Automated Test Results (16 Suites — 100% Pass)
+
+```
+🧪 Starting BharatBazaar Problem Statement #99 Master Test Suite...
+
+✓ Test server running on port 5005
+✓ Test 1: Health check & Problem Statement #99 identity verified
+✓ Test 2: Demo diaspora patron login verified: Priya Sharma
+✓ Test 3: Regional clusters verified (Kumartuli, Santiniketan, Joynagar, Bishnupur)
+✓ Test 4: Kumartuli cluster products verified (1 sacred items)
+✓ Test 5: Search query verified (found GI Joynagar Moya)
+✓ Test 6: International Shipping Estimator verified (India Post International Speed Post (EMS / USPS), Total: ₹2050)
+✓ Test 7: Diaspora buyer preferences updated & persisted
+✓ Test 8: Explainable recommendation scoring verified (Top Score: 100)
+✓ Test 9: Seasonal Durga Puja collection verified (3 products)
+✓ Test 10: Seller onboarding submitted (Status: Pending Review)
+✓ Test 11: Admin evaluator approved seller application (Status: Verified)
+✓ Test 12: Admin diaspora segments & export GMV verified (4 population segments)
+✓ Test 13: International export order booked (Speed Post: IP662304554IN)
+✓ Test 14: All 9 International Postal Export stages verified through Delivered
+✓ Test 15: Post-delivery craft review submitted & product rating updated
+✓ Test 16: Artisan conversation & message dispatch verified
+
+================================================================
+🎉 ALL 16 PROBLEM STATEMENT #99 TEST SUITES PASSED CLEANLY (100%)
+================================================================
+```
+
+---
+
+## 11. Clarification of Simulated vs. Real Components
+
+In accordance with academic standards and ethical guidelines:
+1. **Simulated International Payments:** No real credit card charges or banking gateway credentials are used; checkout provides an authentic simulated payment interface generating genuine database order records.
+2. **Simulated Postal Dispatch Updates:** Actual live India Post API credentials are not publicly available for academic hackathons; the 9-stage sequence accurately models the official Foreign Post Office (FPO) dispatch and customs clearance process with manual and simulated transitions.
+3. **Device-Level Notifications:** Uses Expo's native local notification system (`expo-notifications`), allowing evaluators to experience real-time order and message notifications on real devices without a paid Apple Developer or Google Play account.

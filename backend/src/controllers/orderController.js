@@ -1,46 +1,63 @@
 const { db } = require('../database/db');
+const { estimateShipping } = require('../services/shippingCalculator');
 
-// Create new order from checkout
+// 9 International Postal Export Stages
+const POSTAL_EXPORT_STAGES = [
+  'Order Placed',
+  'Seller Confirmation',
+  'Product Packed',
+  'Ready for Postal Dispatch',
+  'Dispatched from India',
+  'International Transit',
+  'Customs Processing',
+  'Out for Delivery',
+  'Delivered',
+];
+
+// Create new order from checkout with International Shipping & 9-stage Postal Export
 function createOrder(req, res, next) {
   try {
     const userId = req.userId || 'usr-demo-01';
     const {
       items,
       delivery_address,
+      destination_country = 'United States',
       payment_method,
       user_name,
       user_email,
       user_phone,
       subtotal,
       delivery_fee,
-      total
+      handling_fee,
+      total,
+      total_weight_grams = 800,
     } = req.body;
 
     if (!items || !items.length) {
       return res.status(400).json({
         success: false,
-        message: 'Order items are required.'
+        message: 'Order items are required.',
       });
     }
 
     if (!delivery_address) {
       return res.status(400).json({
         success: false,
-        message: 'Delivery address is required.'
+        message: 'Delivery address is required.',
       });
     }
 
     const orderId = 'BB-ORD-' + Math.floor(10000 + Math.random() * 90000);
     const trackingNumber = 'IP' + Math.floor(100000000 + Math.random() * 900000000) + 'IN';
 
-    // Insert order in a transaction
-    const insertOrderTx = db.transaction(() => {
+    // Insert order and initial 9-stage postal shipment in a transaction
+    const insertTx = db.transaction(() => {
       const insertOrder = db.prepare(`
         INSERT INTO orders (
-          id, user_id, user_name, user_email, user_phone, delivery_address,
-          payment_method, payment_status, subtotal, delivery_fee, total,
-          status, tracking_number, courier
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+          id, user_id, user_name, user_email, user_phone, delivery_address, destination_country,
+          payment_method, payment_status, subtotal, delivery_fee, handling_fee, total,
+          total_weight_grams, status, tracking_number, courier
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Confirmed', ?, 'India Post International Speed Post')
       `);
 
       insertOrder.run(
@@ -48,16 +65,17 @@ function createOrder(req, res, next) {
         userId,
         user_name || 'BharatBazaar Patron',
         user_email || 'patron@bharatbazaar.com',
-        user_phone || '+91 98765 43210',
+        user_phone || '+1 408 555 0192',
         delivery_address,
-        payment_method || 'UPI (Instant Pay)',
+        destination_country,
+        payment_method || 'International Card (Simulated)',
         'Completed',
         parseFloat(subtotal) || 0,
         parseFloat(delivery_fee) || 0,
+        parseFloat(handling_fee) || 0,
         parseFloat(total) || 0,
-        'Confirmed',
-        trackingNumber,
-        'India Post Speed Post'
+        parseInt(total_weight_grams, 10) || 800,
+        trackingNumber
       );
 
       const insertItem = db.prepare(`
@@ -73,26 +91,55 @@ function createOrder(req, res, next) {
           item.product_id || item.id,
           item.title,
           parseFloat(item.price),
-          parseInt(item.quantity) || 1,
+          parseInt(item.quantity, 10) || 1,
           item.image || '',
           item.origin || 'India',
           item.seller_name || 'Artisan Seller'
         );
       });
+
+      // Create initial Shipment record
+      const shipmentId = 'shp-' + orderId;
+      db.prepare(`
+        INSERT INTO shipments (
+          id, order_id, tracking_number, destination_country, origin_hub, weight_grams,
+          postage_charge, handling_charge, total_shipping, current_stage, estimated_days
+        ) VALUES (?, ?, ?, ?, 'Kolkata Foreign Post Office (FPO)', ?, ?, ?, ?, 'Order Placed', '6-9 business days')
+      `).run(
+        shipmentId,
+        orderId,
+        trackingNumber,
+        destination_country,
+        parseInt(total_weight_grams, 10) || 800,
+        parseFloat(delivery_fee) || 0,
+        parseFloat(handling_fee) || 0,
+        (parseFloat(delivery_fee) || 0) + (parseFloat(handling_fee) || 0)
+      );
+
+      // Add first 2 events: Order Placed and Seller Confirmation
+      db.prepare(`
+        INSERT INTO shipment_events (id, shipment_id, stage, title, description, location)
+        VALUES (?, ?, 'Order Placed', 'Order Booked on BharatBazaar', 'International export consignment manifest generated.', 'BharatBazaar Export Portal')
+      `).run(`ev-${orderId}-1`, shipmentId);
+
+      db.prepare(`
+        INSERT INTO shipment_events (id, shipment_id, stage, title, description, location)
+        VALUES (?, ?, 'Seller Confirmation', 'Artisan Acknowledged Order', 'Artisan cluster notified to prepare authentic hand-packaging.', 'Artisan Cluster Studio')
+      `).run(`ev-${orderId}-2`, shipmentId);
     });
 
-    insertOrderTx();
+    insertTx();
 
     const createdOrder = db.prepare('SELECT * FROM orders WHERE id = ?').get(orderId);
     const orderItems = db.prepare('SELECT * FROM order_items WHERE order_id = ?').all(orderId);
 
     return res.status(201).json({
       success: true,
-      message: 'Order placed successfully with India Post Speed Post delivery!',
+      message: 'Export order placed successfully with India Post International Speed Post!',
       order: {
         ...createdOrder,
-        items: orderItems
-      }
+        items: orderItems,
+      },
     });
   } catch (error) {
     next(error);
@@ -106,22 +153,22 @@ function getOrders(req, res, next) {
     const orders = db.prepare('SELECT * FROM orders WHERE user_id = ? ORDER BY created_at DESC').all(userId);
 
     const getItems = db.prepare('SELECT * FROM order_items WHERE order_id = ?');
-    const completeOrders = orders.map(order => ({
+    const completeOrders = orders.map((order) => ({
       ...order,
-      items: getItems.all(order.id)
+      items: getItems.all(order.id),
     }));
 
     return res.json({
       success: true,
       total: completeOrders.length,
-      orders: completeOrders
+      orders: completeOrders,
     });
   } catch (error) {
     next(error);
   }
 }
 
-// Get single order details
+// Get single order details including shipment
 function getOrderById(req, res, next) {
   try {
     const { id } = req.params;
@@ -130,25 +177,113 @@ function getOrderById(req, res, next) {
     if (!order) {
       return res.status(404).json({
         success: false,
-        message: 'Order not found.'
+        message: 'Order not found.',
       });
     }
 
     const items = db.prepare('SELECT * FROM order_items WHERE order_id = ?').all(id);
+    const shipment = db.prepare('SELECT * FROM shipments WHERE order_id = ?').get(id);
+    let events = [];
+    if (shipment) {
+      events = db.prepare('SELECT * FROM shipment_events WHERE shipment_id = ? ORDER BY completed_at ASC').all(shipment.id);
+    }
 
     return res.json({
       success: true,
       order: {
         ...order,
-        items
-      }
+        items,
+        shipment: shipment ? { ...shipment, events } : null,
+      },
     });
   } catch (error) {
     next(error);
   }
 }
 
-// Update order status (Pending -> Confirmed -> Processing -> Shipped -> Delivered, or Cancelled)
+// Advance international shipment stage (9 stages)
+function updateShipmentStage(req, res, next) {
+  try {
+    const { id } = req.params; // orderId
+    const { stage, location, description } = req.body;
+
+    if (!POSTAL_EXPORT_STAGES.includes(stage)) {
+      return res.status(400).json({
+        success: false,
+        message: `Invalid stage. Must be one of: ${POSTAL_EXPORT_STAGES.join(', ')}`,
+      });
+    }
+
+    const order = db.prepare('SELECT * FROM orders WHERE id = ?').get(id);
+    if (!order) {
+      return res.status(404).json({
+        success: false,
+        message: 'Order not found.',
+      });
+    }
+
+    let shipment = db.prepare('SELECT * FROM shipments WHERE order_id = ?').get(id);
+    if (!shipment) {
+      const shpId = 'shp-' + id;
+      db.prepare(`
+        INSERT INTO shipments (
+          id, order_id, tracking_number, destination_country, origin_hub, weight_grams,
+          postage_charge, handling_charge, total_shipping, current_stage
+        ) VALUES (?, ?, ?, ?, 'Kolkata FPO', 800, 1200, 150, 1350, ?)
+      `).run(shpId, id, order.tracking_number, order.destination_country, stage);
+      shipment = db.prepare('SELECT * FROM shipments WHERE id = ?').get(shpId);
+    } else {
+      db.prepare(`
+        UPDATE shipments
+        SET current_stage = ?, updated_at = CURRENT_TIMESTAMP
+        WHERE id = ?
+      `).run(stage, shipment.id);
+    }
+
+    // Map shipment stage to high-level order status
+    let newOrderStatus = order.status;
+    if (stage === 'Delivered') {
+      newOrderStatus = 'Delivered';
+    } else if (['Dispatched from India', 'International Transit', 'Customs Processing', 'Out for Delivery'].includes(stage)) {
+      newOrderStatus = 'Shipped';
+    } else if (['Product Packed', 'Ready for Postal Dispatch'].includes(stage)) {
+      newOrderStatus = 'Processing';
+    }
+
+    db.prepare('UPDATE orders SET status = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?').run(newOrderStatus, id);
+
+    // Record shipment event
+    const eventId = 'ev-' + Date.now();
+    db.prepare(`
+      INSERT INTO shipment_events (id, shipment_id, stage, title, description, location)
+      VALUES (?, ?, ?, ?, ?, ?)
+    `).run(
+      eventId,
+      shipment.id,
+      stage,
+      `Stage: ${stage}`,
+      description || `Consignment advanced to ${stage} via India Post network.`,
+      location || 'International Postal Gateway'
+    );
+
+    const updatedShipment = db.prepare('SELECT * FROM shipments WHERE id = ?').get(shipment.id);
+    const events = db.prepare('SELECT * FROM shipment_events WHERE shipment_id = ? ORDER BY completed_at ASC').all(shipment.id);
+
+    return res.json({
+      success: true,
+      message: `Shipment advanced to stage: ${stage}`,
+      shipment: {
+        ...updatedShipment,
+        events,
+      },
+      order_status: newOrderStatus,
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
+// Update high-level order status (Pending -> Confirmed -> Processing -> Shipped -> Delivered, or Cancelled)
 function updateOrderStatus(req, res, next) {
   try {
     const { id } = req.params;
@@ -158,7 +293,7 @@ function updateOrderStatus(req, res, next) {
     if (!validStatuses.includes(status)) {
       return res.status(400).json({
         success: false,
-        message: `Invalid status. Allowed: ${validStatuses.join(', ')}`
+        message: `Invalid status. Allowed: ${validStatuses.join(', ')}`,
       });
     }
 
@@ -166,16 +301,23 @@ function updateOrderStatus(req, res, next) {
     if (!order) {
       return res.status(404).json({
         success: false,
-        message: 'Order not found.'
+        message: 'Order not found.',
       });
     }
 
-    const update = db.prepare(`
+    // Disallow invalid backwards transitions like Delivered -> Processing
+    if (order.status === 'Delivered' && status !== 'Delivered') {
+      return res.status(400).json({
+        success: false,
+        message: 'Cannot modify status of an already Delivered order.',
+      });
+    }
+
+    db.prepare(`
       UPDATE orders
       SET status = ?, updated_at = CURRENT_TIMESTAMP
       WHERE id = ?
-    `);
-    update.run(status, id);
+    `).run(status, id);
 
     const updated = db.prepare('SELECT * FROM orders WHERE id = ?').get(id);
     const items = db.prepare('SELECT * FROM order_items WHERE order_id = ?').all(id);
@@ -185,8 +327,8 @@ function updateOrderStatus(req, res, next) {
       message: `Order status updated to ${status}.`,
       order: {
         ...updated,
-        items
-      }
+        items,
+      },
     });
   } catch (error) {
     next(error);
@@ -197,5 +339,7 @@ module.exports = {
   createOrder,
   getOrders,
   getOrderById,
-  updateOrderStatus
+  updateOrderStatus,
+  updateShipmentStage,
+  POSTAL_EXPORT_STAGES,
 };
