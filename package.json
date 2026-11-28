@@ -1,0 +1,15 @@
+{
+  "name": "bharatbazaar",
+  "version": "1.0.0",
+  "description": "BharatBazaar - Discover India's Craftsmanship. Shop from Anywhere.",
+  "scripts": {
+    "start": "echo 'Run \"npm run backend\" or \"npm run frontend\"' && exit 0",
+    "backend": "cd backend && npm start",
+    "backend:test": "cd backend && node test-e2e.js",
+    "frontend": "cd frontend && npm start",
+    "frontend:android": "cd frontend && npm run android",
+    "frontend:ios": "cd frontend && npm run ios"
+  },
+  "author": "Pratyush Gupta",
+  "license": "ISC"
+}
