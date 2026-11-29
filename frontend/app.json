@@ -16,6 +16,7 @@
       }
     },
     "android": {
+      "package": "com.bharatbazaar.app",
       "adaptiveIcon": {
         "backgroundColor": "#FAF6F0"
       },
