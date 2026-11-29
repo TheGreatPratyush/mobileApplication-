@@ -24,9 +24,10 @@
         "backgroundColor": "#FAF6F0"
       },
       "permissions": [
-        "READ_EXTERNAL_STORAGE",
-        "WRITE_EXTERNAL_STORAGE",
-        "NOTIFICATIONS"
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE",
+        "android.permission.NOTIFICATIONS",
+        "android.permission.RECORD_AUDIO"
       ]
     },
     "plugins": [
@@ -43,7 +44,26 @@
           "icon": "./assets/icon.png",
           "color": "#C84B31"
         }
-      ]
-    ]
+      ],
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "enableMinifyInReleaseBuilds": true,
+            "enableShrinkResourcesInReleaseBuilds": true,
+            "useLegacyPackaging": true,
+            "enableBundleCompression": true,
+            "enablePngCrunchInReleaseBuilds": true,
+            "extraProguardRules": "-keep class com.facebook.react.** { *; }\n-keep class expo.modules.** { *; }\n-keep class com.reactnativecommunity.asyncstorage.** { *; }\n-dontwarn com.facebook.react.**"
+          }
+        }
+      ],
+      "./plugins/withOptimizations.js"
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "3b8705a1-4d57-4b07-9be1-ee318af966a8"
+      }
+    }
   }
 }
