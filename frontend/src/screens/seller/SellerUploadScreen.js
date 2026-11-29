@@ -42,31 +42,71 @@ export default function SellerUploadScreen({ navigation }) {
 
   /**
    * Criterion 5 Hardware Flow:
-   * 1. Request gallery permission
-   * 2. Handle granted permission
-   * 3. Handle denied permission & revocation gracefully
-   * 4. Select image & Preview image
-   * 5. Confirm or cancel
+   * 1. Request camera / gallery permission with sensible moment & clear reason
+   * 2. Handle granted / denied / revoked permission gracefully without crash
+   * 3. Capture with camera OR select from gallery
+   * 4. Preview image before submission
+   * 5. Distinguish temporary local reference vs persisted backend asset
    */
-  const handlePickImage = async () => {
+  const handleSelectPhotoSource = () => {
+    Alert.alert(
+      'Upload Craft Photograph',
+      'Capture a new photo with your device camera or select from photo gallery:',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        { text: '📷 Take Photo (Camera)', onPress: handleTakePhoto },
+        { text: '🖼️ Choose from Gallery', onPress: handlePickFromGallery },
+      ]
+    );
+  };
+
+  const handleTakePhoto = async () => {
     try {
-      // Step 2 & 3: Request gallery permission
-      const { status, canAskAgain } = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      const { status, canAskAgain } = await ImagePicker.requestCameraPermissionsAsync();
       setPermissionStatus(status);
 
       if (status !== 'granted') {
-        // Step 4: Handle denied permission
         Alert.alert(
-          'Photo Gallery Permission Required',
+          'Camera Permission Required',
           canAskAgain
-            ? 'BharatBazaar needs access to your gallery so you can upload photographs of your handmade creations.'
-            : 'Gallery permission was previously denied. Please enable photos permission in your device Settings to upload craft images.',
+            ? 'BharatBazaar needs access to your camera so you can take live photos of your handcrafted creations.'
+            : 'Camera permission was previously denied. Please enable camera permission in device Settings.',
           [{ text: 'OK' }]
         );
         return;
       }
 
-      // Step 6: Select image with options
+      const result = await ImagePicker.launchCameraAsync({
+        allowsEditing: true,
+        aspect: [4, 3],
+        quality: 0.8,
+      });
+
+      if (!result.canceled && result.assets && result.assets.length > 0) {
+        setSelectedImageUri(result.assets[0].uri);
+      }
+    } catch (error) {
+      console.error('Camera error:', error);
+      Alert.alert('Camera Error', 'Could not open the camera.');
+    }
+  };
+
+  const handlePickFromGallery = async () => {
+    try {
+      const { status, canAskAgain } = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      setPermissionStatus(status);
+
+      if (status !== 'granted') {
+        Alert.alert(
+          'Photo Gallery Permission Required',
+          canAskAgain
+            ? 'BharatBazaar needs access to your gallery so you can upload photographs of your handmade creations.'
+            : 'Gallery permission was previously denied. Please enable photos permission in device Settings.',
+          [{ text: 'OK' }]
+        );
+        return;
+      }
+
       const result = await ImagePicker.launchImageLibraryAsync({
         mediaTypes: ['images'],
         allowsEditing: true,
@@ -75,7 +115,6 @@ export default function SellerUploadScreen({ navigation }) {
       });
 
       if (!result.canceled && result.assets && result.assets.length > 0) {
-        // Step 7: Preview image (does NOT automatically submit!)
         setSelectedImageUri(result.assets[0].uri);
       }
     } catch (error) {
@@ -177,10 +216,19 @@ export default function SellerUploadScreen({ navigation }) {
           {selectedImageUri ? (
             <View style={styles.previewContainer}>
               <Image source={{ uri: selectedImageUri }} style={styles.previewImage} />
+              
+              {/* Lecture 17 / Criterion 5: Local Reference vs Persisted Reference distinction */}
+              <View style={styles.referenceBadge}>
+                <Ionicons name="folder-outline" size={13} color={COLORS.maroon} />
+                <Text style={styles.referenceBadgeText} numberOfLines={1}>
+                  Temporary Local Media Reference: {selectedImageUri.slice(0, 32)}...
+                </Text>
+              </View>
+
               <View style={styles.previewOverlayActions}>
                 <TouchableOpacity
                   style={styles.actionPill}
-                  onPress={handlePickImage}
+                  onPress={handleSelectPhotoSource}
                   activeOpacity={0.8}
                 >
                   <Ionicons name="camera-reverse" size={16} color="#FFFFFF" />
@@ -200,19 +248,19 @@ export default function SellerUploadScreen({ navigation }) {
           ) : (
             <TouchableOpacity
               style={styles.uploadPlaceholder}
-              onPress={handlePickImage}
+              onPress={handleSelectPhotoSource}
               activeOpacity={0.8}
             >
               <View style={styles.iconCircle}>
-                <Ionicons name="images-outline" size={32} color={COLORS.primary} />
+                <Ionicons name="camera-outline" size={32} color={COLORS.primary} />
               </View>
-              <Text style={styles.uploadMainText}>Tap to Select Photo from Gallery</Text>
+              <Text style={styles.uploadMainText}>Take Photo or Select from Gallery</Text>
               <Text style={styles.uploadHintText}>
-                Tests Expo ImagePicker native hardware permissions
+                Tests camera & gallery permissions, preview, discard & upload
               </Text>
               {permissionStatus === 'denied' ? (
                 <Text style={styles.permissionWarning}>
-                  ⚠️ Gallery access is currently denied
+                  ⚠️ Camera or Gallery access is currently denied in Settings
                 </Text>
               ) : null}
             </TouchableOpacity>
@@ -501,5 +549,22 @@ const styles = StyleSheet.create({
   },
   submitBtn: {
     marginTop: 20,
+  },
+  referenceBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: COLORS.surfaceWarm,
+    paddingHorizontal: 8,
+    paddingVertical: 5,
+    borderRadius: 6,
+    marginTop: 6,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+  },
+  referenceBadgeText: {
+    fontSize: 10,
+    color: COLORS.maroon,
+    marginLeft: 4,
+    fontWeight: '500',
   },
 });

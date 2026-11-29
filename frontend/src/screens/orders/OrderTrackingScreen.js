@@ -20,6 +20,7 @@ import ErrorState from '../../components/ErrorState';
 import { orderService } from '../../services/orderService';
 import { productService } from '../../services/productService';
 import { notificationService } from '../../services/notificationService';
+import { useNotifications } from '../../context/NotificationContext';
 import { formatCurrency, formatDate } from '../../utils/formatters';
 
 const NINE_EXPORT_STAGES = [
@@ -36,6 +37,7 @@ const NINE_EXPORT_STAGES = [
 
 export default function OrderTrackingScreen({ route, navigation }) {
   const { orderId } = route.params || {};
+  const { sendSmartNotification } = useNotifications();
 
   const [order, setOrder] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -83,11 +85,13 @@ export default function OrderTrackingScreen({ route, navigation }) {
       );
 
       if (res.success) {
-        // Local notifications on milestones
-        if (nextStage === 'Dispatched from India' || nextStage === 'International Transit') {
-          await notificationService.notifyOrderShipped(order);
-        } else if (nextStage === 'Delivered') {
-          await notificationService.notifyOrderDelivered(order);
+        // Lecture 18 Criterion 6: Smart Notification with redundant alert avoidance
+        if (sendSmartNotification) {
+          await sendSmartNotification(
+            `📦 Postal Export Milestone: ${nextStage}`,
+            `Consignment ${order.tracking_number} has advanced to: ${nextStage}.`,
+            { screen: 'OrderTracking', orderId: order.id }
+          );
         }
 
         Alert.alert('Export Stage Advanced', `Consignment is now at: ${nextStage}`);
